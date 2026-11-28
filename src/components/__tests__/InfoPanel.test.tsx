@@ -140,6 +140,12 @@ describe('InfoPanel', () => {
     expect(repoLink).not.toBeNull();
     expect(repoLink?.getAttribute('target')).toBe('_blank');
     expect(repoLink?.getAttribute('rel')).toBe('noreferrer');
+
+    const citiesLink = document.querySelector<HTMLAnchorElement>('a[href="/laadpalen/"]');
+    expect(citiesLink).not.toBeNull();
+
+    const overLink = document.querySelector<HTMLAnchorElement>('a[href="/over/"]');
+    expect(overLink).not.toBeNull();
   });
 
   it('renders inside a bottom sheet on compact viewports', () => {

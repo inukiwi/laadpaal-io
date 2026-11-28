@@ -54,6 +54,18 @@ function InfoPanelBody() {
         </div>
       </section>
 
+      <section className="info-section">
+        <h3 className="info-section-title">Overzichten &amp; uitleg</h3>
+        <ul className="info-sources-list">
+          <li>
+            <a href="/laadpalen/">Laadpalen per stad in Nederland</a>
+          </li>
+          <li>
+            <a href="/over/">Uitleg &amp; veelgestelde vragen</a>
+          </li>
+        </ul>
+      </section>
+
       <M3eDivider />
 
       <section className="info-section">

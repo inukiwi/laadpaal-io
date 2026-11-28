@@ -4,6 +4,7 @@ import {
   CLUSTER_MIN_ZOOM,
   LIVE_MIN_ZOOM,
   type RawFeatureCollection,
+  buildCityStatsFromClusterTuples,
   buildClusterDatasets,
 } from '../build-clusters.ts';
 
@@ -64,5 +65,57 @@ describe('buildClusterDatasets', () => {
         expect(tuple[5]).toBeLessThanOrEqual(LIVE_MIN_ZOOM);
       }
     }
+  });
+
+  it('aggregates per-city counts without street-name false positives', () => {
+    const fixture: RawFeatureCollection = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          id: 'ams-1',
+          geometry: { type: 'Point', coordinates: [4.9041, 52.3676] },
+          properties: {
+            address: 'Damrak 1, 1012 LG Amsterdam',
+            availabilities: [
+              { total: 2, power_max: 22000, connector_type: 'IEC_62196_T2' },
+            ],
+          },
+        },
+        {
+          type: 'Feature',
+          id: 'arn-street-trap',
+          geometry: { type: 'Point', coordinates: [5.8987, 51.9851] },
+          properties: {
+            address: 'Amsterdamseweg 14, 6814 CA Arnhem',
+            availabilities: [
+              { total: 4, power_max: 150000, connector_type: 'IEC_62196_T2_COMBO' },
+            ],
+          },
+        },
+      ],
+    };
+
+    const { cityStats } = buildClusterDatasets(fixture, {
+      generatedAt: '2026-11-28T10:00:00Z',
+    });
+
+    expect(cityStats.cities.amsterdam.totalLocations).toBe(1);
+    expect(cityStats.cities.amsterdam.totalConnectors).toBe(2);
+    expect(cityStats.cities.amsterdam.type2Locations).toBe(1);
+
+    expect(cityStats.cities.arnhem.totalLocations).toBe(1);
+    expect(cityStats.cities.arnhem.totalConnectors).toBe(4);
+    expect(cityStats.cities.arnhem.fastDcLocations).toBe(1);
+    expect(cityStats.cities.arnhem.ccsLocations).toBe(1);
+    expect(cityStats.cities.arnhem.maxPowerKw).toBe(150);
+
+    const fallbackStats = buildCityStatsFromClusterTuples(
+      [[4.9041, 52.3676, 12, 24, 3, 14]],
+      '2026-11-28T10:00:00Z',
+    );
+    expect(fallbackStats.cities.amsterdam.totalLocations).toBe(12);
+    expect(fallbackStats.cities.amsterdam.totalConnectors).toBe(24);
+    expect(fallbackStats.cities.amsterdam.fastDcLocations).toBe(3);
   });
 });
