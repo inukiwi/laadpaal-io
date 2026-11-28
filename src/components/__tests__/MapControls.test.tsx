@@ -87,6 +87,7 @@ const CLUSTER_META: ClusterMeta = {
 const CLUSTER_STATS: MapViewportStats = {
   zoom: 8,
   mode: 'clusters',
+  hasData: true,
   visibleStations: 0,
   availableConnections: 0,
   totalConnections: 0,
@@ -98,6 +99,7 @@ const CLUSTER_STATS: MapViewportStats = {
 const LIVE_STATS: MapViewportStats = {
   zoom: 15,
   mode: 'live',
+  hasData: true,
   visibleStations: 14,
   availableConnections: 19,
   totalConnections: 28,
@@ -185,5 +187,154 @@ describe('MapControls', () => {
 
     const livePill = screen.getByTitle(fullLive);
     expect(livePill.textContent).toBe(compactLive);
+  });
+
+  it('shows loading text when loading and no data is loaded yet on desktop and compact viewports', () => {
+    const emptyClusterStats: MapViewportStats = {
+      ...CLUSTER_STATS,
+      hasData: false,
+    };
+    const emptyLiveStats: MapViewportStats = {
+      ...LIVE_STATS,
+      hasData: false,
+      visibleStations: 0,
+      availableConnections: 0,
+      totalConnections: 0,
+      fetchedAt: null,
+    };
+
+    const { rerender } = render(
+      <MapControls
+        stats={emptyClusterStats}
+        clusterMeta={CLUSTER_META}
+        loading={true}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTitle('Gegevens worden geladen…').textContent).toBe(
+      'Gegevens worden geladen…',
+    );
+
+    rerender(
+      <MapControls
+        stats={emptyLiveStats}
+        clusterMeta={CLUSTER_META}
+        loading={true}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTitle('Gegevens worden geladen…').textContent).toBe(
+      'Gegevens worden geladen…',
+    );
+
+    mockMatchMedia(true);
+
+    rerender(
+      <MapControls
+        stats={emptyLiveStats}
+        clusterMeta={CLUSTER_META}
+        loading={true}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTitle('Gegevens worden geladen…').textContent).toBe(
+      'Gegevens worden geladen…',
+    );
+  });
+
+  it('keeps showing loaded stats text while loading a refresh or pan', () => {
+    const expectedCluster = `${CLUSTER_META.totalLocations.toLocaleString('nl-NL')} laadlocaties in NL • Zoom in voor live beschikbaarheid`;
+    const expectedLive = `${LIVE_STATS.visibleStations.toLocaleString('nl-NL')} locaties • ${LIVE_STATS.availableConnections.toLocaleString('nl-NL')} van ${LIVE_STATS.totalConnections.toLocaleString('nl-NL')} vrij`;
+
+    const { rerender } = render(
+      <MapControls
+        stats={CLUSTER_STATS}
+        clusterMeta={CLUSTER_META}
+        loading={true}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(expectedCluster)).toBeTruthy();
+
+    rerender(
+      <MapControls
+        stats={LIVE_STATS}
+        clusterMeta={CLUSTER_META}
+        loading={true}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(expectedLive)).toBeTruthy();
+  });
+
+  it('falls back to standard status text when not loading even if hasData is false', () => {
+    const emptyClusterStats: MapViewportStats = {
+      ...CLUSTER_STATS,
+      hasData: false,
+    };
+    const emptyLiveStats: MapViewportStats = {
+      ...LIVE_STATS,
+      hasData: false,
+      visibleStations: 0,
+      availableConnections: 0,
+      totalConnections: 0,
+      fetchedAt: null,
+    };
+
+    const { rerender } = render(
+      <MapControls
+        stats={emptyClusterStats}
+        clusterMeta={CLUSTER_META}
+        loading={false}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('Gegevens worden geladen…')).toBeNull();
+    expect(
+      screen.getByText(
+        `${CLUSTER_META.totalLocations.toLocaleString('nl-NL')} laadlocaties in NL • Zoom in voor live beschikbaarheid`,
+      ),
+    ).toBeTruthy();
+
+    rerender(
+      <MapControls
+        stats={emptyLiveStats}
+        clusterMeta={CLUSTER_META}
+        loading={false}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('Gegevens worden geladen…')).toBeNull();
+    expect(
+      screen.getByText('Geen laadpalen in beeld met huidige filters'),
+    ).toBeTruthy();
   });
 });

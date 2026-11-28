@@ -11,6 +11,7 @@ import {
 } from 'react';
 import {
   ChargingMap,
+  LIVE_STATION_MIN_ZOOM,
   type ChargingMapHandle,
   type MapViewportStats,
 } from './components/ChargingMap.tsx';
@@ -69,6 +70,8 @@ export function App() {
     [],
   );
 
+  const initialZoom = initialUrlState.zoom ?? 8;
+
   const [themePreference, setThemePreference] =
     useState<ThemePreference>(loadInitialTheme);
   const [isDark, setIsDark] = useState<boolean>(() =>
@@ -81,11 +84,12 @@ export function App() {
   const [hasSelectedStation, setHasSelectedStation] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [hasOpenedInfo, setHasOpenedInfo] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [clusterMeta, setClusterMeta] = useState<ClusterMeta | null>(null);
   const [stats, setStats] = useState<MapViewportStats>({
-    zoom: initialUrlState.zoom ?? 8,
-    mode: 'clusters',
+    zoom: initialZoom,
+    mode: initialZoom >= LIVE_STATION_MIN_ZOOM ? 'live' : 'clusters',
+    hasData: false,
     visibleStations: 0,
     availableConnections: 0,
     totalConnections: 0,

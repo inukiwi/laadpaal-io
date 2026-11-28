@@ -82,6 +82,7 @@ const EMPTY_FC: GeoJSON.FeatureCollection = {
 export interface MapViewportStats {
   zoom: number;
   mode: 'clusters' | 'live';
+  hasData: boolean;
   visibleStations: number;
   availableConnections: number;
   totalConnections: number;
@@ -246,6 +247,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
     const mapRef = useRef<MapLibreMap | null>(null);
 
     const clusterDataRef = useRef<GeoJSON.FeatureCollection>(EMPTY_FC);
+    const hasClusterDataRef = useRef(false);
     const stationDataRef = useRef<GeoJSON.FeatureCollection>(EMPTY_FC);
     const userLocationRef = useRef<[number, number] | null>(null);
     const summariesByIdRef = useRef<Map<string, StationSummary>>(new Map());
@@ -489,6 +491,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
 
       const zoom = map.getZoom();
       if (zoom < LIVE_STATION_MIN_ZOOM) return;
+      if (liveMetaRef.current.fetchedAt === null) return;
 
       const bounds = map.getBounds();
       const padLon = (bounds.getEast() - bounds.getWest()) * 0.1;
@@ -537,6 +540,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       callbacksRef.current.onViewportStatsChange({
         zoom,
         mode: 'live',
+        hasData: true,
         visibleStations: summaries.length,
         availableConnections,
         totalConnections,
@@ -559,6 +563,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         const bbox = getMapBbox(map);
 
         if (zoom < LIVE_STATION_MIN_ZOOM) {
+          liveMetaRef.current = { truncated: false, stale: false, fetchedAt: null };
           if (rawFeaturesRef.current.length > 0) {
             rawFeaturesRef.current = [];
             summariesByIdRef.current.clear();
@@ -567,6 +572,19 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
           }
 
           callbacksRef.current.onLoadingChange(true);
+          if (!hasClusterDataRef.current) {
+            callbacksRef.current.onViewportStatsChange({
+              zoom,
+              mode: 'clusters',
+              hasData: false,
+              visibleStations: 0,
+              availableConnections: 0,
+              totalConnections: 0,
+              truncated: false,
+              stale: false,
+              fetchedAt: null,
+            });
+          }
           try {
             const clusterZoom = resolveClusterZoom(zoom);
             const clusters = await loadClustersForZoom(clusterZoom, bbox);
@@ -574,11 +592,13 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
 
             const geojson = buildClusterGeoJson(clusters);
             clusterDataRef.current = geojson;
+            hasClusterDataRef.current = true;
             updateSourceData(CLUSTERS_SOURCE_ID, geojson);
 
             callbacksRef.current.onViewportStatsChange({
               zoom,
               mode: 'clusters',
+              hasData: true,
               visibleStations: 0,
               availableConnections: 0,
               totalConnections: 0,
@@ -603,12 +623,26 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         }
 
         // Live station mode (zoom >= 13.5)
+        hasClusterDataRef.current = false;
         if (clusterDataRef.current.features.length > 0) {
           clusterDataRef.current = EMPTY_FC;
           updateSourceData(CLUSTERS_SOURCE_ID, EMPTY_FC);
         }
 
         callbacksRef.current.onLoadingChange(true);
+        if (liveMetaRef.current.fetchedAt === null) {
+          callbacksRef.current.onViewportStatsChange({
+            zoom,
+            mode: 'live',
+            hasData: false,
+            visibleStations: 0,
+            availableConnections: 0,
+            totalConnections: 0,
+            truncated: false,
+            stale: false,
+            fetchedAt: null,
+          });
+        }
         try {
           const result = await defaultTileClient.loadStationsInBounds(bbox, {
             signal: controller.signal,

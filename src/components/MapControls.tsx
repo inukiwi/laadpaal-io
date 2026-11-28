@@ -30,8 +30,11 @@ export function MapControls({
 }: MapControlsProps) {
   const isCompact = useIsCompactViewport();
 
-  const fullStatusText =
-    stats.mode === 'clusters'
+  const isLoadingWithoutData = loading && !stats.hasData;
+
+  const fullStatusText = isLoadingWithoutData
+    ? 'Gegevens worden geladen…'
+    : stats.mode === 'clusters'
       ? clusterMeta
         ? `${clusterMeta.totalLocations.toLocaleString('nl-NL')} laadlocaties in NL • Zoom in voor live beschikbaarheid`
         : 'Zoom verder in om live beschikbaarheid per laadpaal te bekijken'
@@ -39,15 +42,17 @@ export function MapControls({
         ? 'Geen laadpalen in beeld met huidige filters'
         : `${stats.visibleStations.toLocaleString('nl-NL')} locaties • ${stats.availableConnections.toLocaleString('nl-NL')} van ${stats.totalConnections.toLocaleString('nl-NL')} vrij`;
 
-  const statusText = !isCompact
-    ? fullStatusText
-    : stats.mode === 'clusters'
-      ? clusterMeta
-        ? `${clusterMeta.totalLocations.toLocaleString('nl-NL')} laadlocaties • Zoom in`
-        : 'Zoom in voor live beschikbaarheid'
-      : stats.visibleStations === 0
-        ? 'Geen laadpalen met deze filters'
-        : `${stats.visibleStations.toLocaleString('nl-NL')} locaties • ${stats.availableConnections.toLocaleString('nl-NL')}/${stats.totalConnections.toLocaleString('nl-NL')} vrij`;
+  const statusText = isLoadingWithoutData
+    ? 'Gegevens worden geladen…'
+    : !isCompact
+      ? fullStatusText
+      : stats.mode === 'clusters'
+        ? clusterMeta
+          ? `${clusterMeta.totalLocations.toLocaleString('nl-NL')} laadlocaties • Zoom in`
+          : 'Zoom in voor live beschikbaarheid'
+        : stats.visibleStations === 0
+          ? 'Geen laadpalen met deze filters'
+          : `${stats.visibleStations.toLocaleString('nl-NL')} locaties • ${stats.availableConnections.toLocaleString('nl-NL')}/${stats.totalConnections.toLocaleString('nl-NL')} vrij`;
 
   return (
     <>
