@@ -6,6 +6,7 @@ import {
   type ChargingMapHandle,
   type MapViewportStats,
 } from './components/ChargingMap.tsx';
+import { InfoPanel } from './components/InfoPanel.tsx';
 import { MapControls } from './components/MapControls.tsx';
 import { StationDetailSheet } from './components/StationDetailSheet.tsx';
 import { TopSearchAndFilters } from './components/TopSearchAndFilters.tsx';
@@ -54,6 +55,7 @@ export function App() {
   const [selectedStation, setSelectedStation] = useState<StationSummary | null>(
     null,
   );
+  const [infoOpen, setInfoOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [clusterMeta, setClusterMeta] = useState<ClusterMeta | null>(null);
   const [stats, setStats] = useState<MapViewportStats>({
@@ -91,6 +93,22 @@ export function App() {
       prev === 'auto' ? 'light' : prev === 'light' ? 'dark' : 'auto',
     );
   }, []);
+
+  const handleSelectStation = useCallback((station: StationSummary | null) => {
+    setSelectedStation(station);
+    if (station !== null) {
+      setInfoOpen(false);
+    }
+  }, []);
+
+  const handleToggleInfo = useCallback(() => {
+    if (infoOpen) {
+      setInfoOpen(false);
+    } else {
+      setSelectedStation(null);
+      setInfoOpen(true);
+    }
+  }, [infoOpen]);
 
   const handleNotify = useCallback((message: string) => {
     M3eSnackbar.open(message, true, { duration: 4500 });
@@ -130,7 +148,7 @@ export function App() {
           isDark={isDark}
           filters={filters}
           selectedStationId={selectedStation?.id ?? null}
-          onSelectStation={setSelectedStation}
+          onSelectStation={handleSelectStation}
           onLoadingChange={setLoading}
           onViewportStatsChange={setStats}
           onNotify={handleNotify}
@@ -141,8 +159,11 @@ export function App() {
           onFiltersChange={setFilters}
           themePreference={themePreference}
           onCycleTheme={handleCycleTheme}
+          infoOpen={infoOpen}
+          onToggleInfo={handleToggleInfo}
           onSelectLocation={(loc) => {
             setSelectedStation(null);
+            setInfoOpen(false);
             mapHandleRef.current?.flyTo(loc.lat, loc.lon, loc.zoom);
           }}
           isLiveMode={stats.mode === 'live'}
@@ -162,6 +183,12 @@ export function App() {
           station={selectedStation}
           onClose={() => setSelectedStation(null)}
           onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
+        />
+
+        <InfoPanel
+          open={infoOpen}
+          isLiveMode={stats.mode === 'live'}
+          onClose={() => setInfoOpen(false)}
         />
       </main>
     </M3eTheme>

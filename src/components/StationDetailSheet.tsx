@@ -4,7 +4,7 @@ import { M3eDivider } from '@m3e/react/divider';
 import { M3eHeading } from '@m3e/react/heading';
 import { M3eIconButton } from '@m3e/react/icon-button';
 import { M3eList, M3eListItem } from '@m3e/react/list';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AppIcon } from '../icons.tsx';
 import {
   formatAvailabilityHeadlineNl,
@@ -14,6 +14,7 @@ import {
   formatRelativeTimeNl,
   normalizePowerKw,
 } from '../lib/chargingStation.ts';
+import { useIsCompactViewport } from '../lib/useIsCompactViewport.ts';
 import type { StationSummary } from '../types/charging.ts';
 import { PanelBottomSheet } from './PanelBottomSheet.tsx';
 
@@ -21,22 +22,6 @@ interface StationDetailSheetProps {
   station: StationSummary | null;
   onClose: () => void;
   onRefresh: () => void;
-}
-
-function useIsCompactViewport(): boolean {
-  const [compact, setCompact] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)');
-    const onChange = () => setCompact(media.matches);
-    onChange();
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
-
-  return compact;
 }
 
 function StationDetailBody({

@@ -145,6 +145,7 @@ export function InfoPanel({ open, isLiveMode, onClose }: InfoPanelProps) {
 
   if (!open) return null;
 
+
   return (
     <aside
       className={

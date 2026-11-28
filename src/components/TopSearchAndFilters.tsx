@@ -22,6 +22,8 @@ interface TopSearchAndFiltersProps {
   onFiltersChange: (next: FilterState) => void;
   themePreference: ThemePreference;
   onCycleTheme: () => void;
+  infoOpen: boolean;
+  onToggleInfo: () => void;
   onSelectLocation: (location: GeocoderLocation) => void;
   isLiveMode: boolean;
 }
@@ -37,6 +39,8 @@ export function TopSearchAndFilters({
   onFiltersChange,
   themePreference,
   onCycleTheme,
+  infoOpen,
+  onToggleInfo,
   onSelectLocation,
   isLiveMode,
 }: TopSearchAndFiltersProps) {
@@ -179,6 +183,17 @@ export function TopSearchAndFilters({
           onClick={onCycleTheme}
         >
           <AppIcon name={themeMeta.icon} />
+        </M3eIconButton>
+
+        <M3eIconButton
+          variant="filled"
+          shape="rounded"
+          aria-label={infoOpen ? 'Informatiepaneel sluiten' : 'Over Laadpaal.io'}
+          aria-expanded={infoOpen}
+          title="Over Laadpaal.io"
+          onClick={onToggleInfo}
+        >
+          <AppIcon name="info" filled={infoOpen} />
         </M3eIconButton>
       </div>
 

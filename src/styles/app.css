@@ -315,10 +315,72 @@ m3e-bottom-sheet {
     var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 
+.station-side-panel--compact-top {
+  top: 80px;
+}
+
 .station-side-panel m3e-card {
   pointer-events: auto;
   max-height: 100%;
   overflow-y: auto;
+}
+
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.info-section:last-child {
+  margin-bottom: 0;
+}
+
+.info-section:has(+ *) {
+  margin-top: 4px;
+}
+
+.info-section-title {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.info-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.info-sources-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.info-sources-list a {
+  color: var(--md-sys-color-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.info-sources-list a:hover {
+  text-decoration: underline;
+}
+
+.info-disclaimer {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.85;
 }
 
 .detail-header {
