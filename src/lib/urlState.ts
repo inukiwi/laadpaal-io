@@ -93,25 +93,53 @@ export interface BuildMapDeepLinkOptions {
   connectorType?: ConnectorFilter;
 }
 
+function applyMapDeepLinkParams(
+  params: URLSearchParams,
+  options: BuildMapDeepLinkOptions,
+): void {
+  params.set('lat', options.lat.toFixed(4));
+  params.set('lon', options.lon.toFixed(4));
+  if (options.zoom !== undefined && Number.isFinite(options.zoom)) {
+    params.set('z', options.zoom.toFixed(1));
+  } else {
+    params.delete('z');
+  }
+  if (options.onlyAvailable) {
+    params.set('available', '1');
+  } else {
+    params.delete('available');
+  }
+  if (options.fastOnly) {
+    params.set('fast', '1');
+  } else {
+    params.delete('fast');
+  }
+  if (options.connectorType && options.connectorType !== 'ALL') {
+    params.set('connector', options.connectorType.toLowerCase());
+  } else {
+    params.delete('connector');
+  }
+}
+
 /**
  * Builds a relative deep-link URL (`/?lat=...&lon=...&z=...`) for opening the live map
  * directly on a city, station, or filtered view.
  */
 export function buildMapDeepLink(options: BuildMapDeepLinkOptions): string {
   const params = new URLSearchParams();
-  params.set('lat', options.lat.toFixed(4));
-  params.set('lon', options.lon.toFixed(4));
-  if (options.zoom !== undefined && Number.isFinite(options.zoom)) {
-    params.set('z', options.zoom.toFixed(1));
-  }
-  if (options.onlyAvailable) {
-    params.set('available', '1');
-  }
-  if (options.fastOnly) {
-    params.set('fast', '1');
-  }
-  if (options.connectorType && options.connectorType !== 'ALL') {
-    params.set('connector', options.connectorType.toLowerCase());
-  }
+  applyMapDeepLinkParams(params, options);
   return `/?${params.toString()}`;
+}
+
+/**
+ * Returns an updated relative URL (`pathname + search + hash`) with the latest map
+ * coordinates, zoom level, and active filters while preserving unrelated params and hash.
+ */
+export function buildUpdatedMapUrl(
+  currentHref: string,
+  options: BuildMapDeepLinkOptions,
+): string {
+  const url = new URL(currentHref);
+  applyMapDeepLinkParams(url.searchParams, options);
+  return `${url.pathname}${url.search}${url.hash}`;
 }

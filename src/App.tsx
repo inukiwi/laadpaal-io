@@ -13,12 +13,16 @@ import {
   ChargingMap,
   LIVE_STATION_MIN_ZOOM,
   type ChargingMapHandle,
+  type MapCameraState,
   type MapViewportStats,
 } from './components/ChargingMap.tsx';
 import { MapControls } from './components/MapControls.tsx';
 import { TopSearchAndFilters } from './components/TopSearchAndFilters.tsx';
 import { loadClusterMeta } from './lib/clusterClient.ts';
-import { parseInitialMapUrlState } from './lib/urlState.ts';
+import {
+  buildUpdatedMapUrl,
+  parseInitialMapUrlState,
+} from './lib/urlState.ts';
 import type {
   ClusterMeta,
   FilterState,
@@ -78,6 +82,17 @@ export function App() {
     resolveIsDark(loadInitialTheme()),
   );
   const [filters, setFilters] = useState<FilterState>(initialUrlState.filters);
+  const filtersRef = useRef<FilterState>(filters);
+  filtersRef.current = filters;
+  const cameraRef = useRef<MapCameraState | null>(
+    initialUrlState.center
+      ? {
+          lat: initialUrlState.center[1],
+          lon: initialUrlState.center[0],
+          zoom: initialUrlState.zoom ?? 14,
+        }
+      : null,
+  );
   const [selectedStation, setSelectedStation] = useState<StationSummary | null>(
     null,
   );
@@ -116,6 +131,46 @@ export function App() {
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
   }, [themePreference]);
+
+  const syncBrowserUrl = useCallback(
+    (camera: MapCameraState, activeFilters: FilterState) => {
+      if (typeof window === 'undefined') return;
+      const nextUrl = buildUpdatedMapUrl(window.location.href, {
+        lat: camera.lat,
+        lon: camera.lon,
+        zoom: camera.zoom,
+        onlyAvailable: activeFilters.onlyAvailable,
+        fastOnly: activeFilters.fastOnly,
+        connectorType: activeFilters.connectorType,
+      });
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, '', nextUrl);
+      }
+    },
+    [],
+  );
+
+  const handleCameraChange = useCallback(
+    (camera: MapCameraState) => {
+      cameraRef.current = camera;
+      syncBrowserUrl(camera, filtersRef.current);
+    },
+    [syncBrowserUrl],
+  );
+
+  const handleFiltersChange = useCallback(
+    (nextFilters: FilterState) => {
+      setFilters(nextFilters);
+      const camera =
+        cameraRef.current ?? mapHandleRef.current?.getCamera() ?? null;
+      if (camera) {
+        cameraRef.current = camera;
+        syncBrowserUrl(camera, nextFilters);
+      }
+    },
+    [syncBrowserUrl],
+  );
 
   const handleCycleTheme = useCallback(() => {
     setThemePreference((prev) =>
@@ -188,12 +243,13 @@ export function App() {
           onSelectStation={handleSelectStation}
           onLoadingChange={setLoading}
           onViewportStatsChange={setStats}
+          onCameraChange={handleCameraChange}
           onNotify={handleNotify}
         />
 
         <TopSearchAndFilters
           filters={filters}
-          onFiltersChange={setFilters}
+          onFiltersChange={handleFiltersChange}
           themePreference={themePreference}
           onCycleTheme={handleCycleTheme}
           infoOpen={infoOpen}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_FILTERS } from '../chargingStation.ts';
-import { buildMapDeepLink, parseInitialMapUrlState } from '../urlState.ts';
+import {
+  buildMapDeepLink,
+  buildUpdatedMapUrl,
+  parseInitialMapUrlState,
+} from '../urlState.ts';
 
 describe('urlState', () => {
   it('returns default filters and undefined center/zoom for empty search', () => {
@@ -54,5 +58,23 @@ describe('urlState', () => {
         connectorType: 'TYPE2',
       }),
     ).toBe('/?lat=52.3676&lon=4.9041&z=13.8&fast=1&connector=type2');
+  });
+
+  it('updates coordinates, zoom, and filters while clearing disabled filters and keeping unrelated params', () => {
+    const updated = buildUpdatedMapUrl(
+      'https://laadpaal.io/?utm_source=test&available=1&fast=1&connector=ccs#map',
+      {
+        lat: 52.0907,
+        lon: 5.1214,
+        zoom: 14.24,
+        onlyAvailable: false,
+        fastOnly: true,
+        connectorType: 'ALL',
+      },
+    );
+
+    expect(updated).toBe(
+      '/?utm_source=test&fast=1&lat=52.0907&lon=5.1214&z=14.2#map',
+    );
   });
 });

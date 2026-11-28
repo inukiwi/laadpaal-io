@@ -91,12 +91,19 @@ export interface MapViewportStats {
   fetchedAt: string | null;
 }
 
+export interface MapCameraState {
+  lat: number;
+  lon: number;
+  zoom: number;
+}
+
 export interface ChargingMapHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   flyTo: (lat: number, lon: number, zoom?: number) => void;
   showUserLocation: (lat: number, lon: number) => void;
   refreshLiveStations: () => void;
+  getCamera: () => MapCameraState | null;
 }
 
 interface ChargingMapProps {
@@ -108,6 +115,7 @@ interface ChargingMapProps {
   onSelectStation: (station: StationSummary | null) => void;
   onLoadingChange: (loading: boolean) => void;
   onViewportStatsChange: (stats: MapViewportStats) => void;
+  onCameraChange?: (camera: MapCameraState) => void;
   onNotify: (message: string) => void;
 }
 
@@ -239,6 +247,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       onSelectStation,
       onLoadingChange,
       onViewportStatsChange,
+      onCameraChange,
       onNotify,
     },
     ref,
@@ -284,12 +293,14 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       onSelectStation,
       onLoadingChange,
       onViewportStatsChange,
+      onCameraChange,
       onNotify,
     });
     callbacksRef.current = {
       onSelectStation,
       onLoadingChange,
       onViewportStatsChange,
+      onCameraChange,
       onNotify,
     };
 
@@ -821,8 +832,20 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         ensureOverlayLayers(map);
         void syncViewport(false);
       });
-      map.on('moveend', scheduleSync);
-      map.on('zoomend', scheduleSync);
+      const emitCameraChange = () => {
+        const center = map.getCenter();
+        callbacksRef.current.onCameraChange?.({
+          lat: center.lat,
+          lon: center.lng,
+          zoom: map.getZoom(),
+        });
+      };
+      const onMoveOrZoomEnd = () => {
+        scheduleSync();
+        emitCameraChange();
+      };
+      map.on('moveend', onMoveOrZoomEnd);
+      map.on('zoomend', onMoveOrZoomEnd);
 
       map.on('click', CLUSTERS_SYMBOL_LAYER, onClusterClick);
       map.on('click', STATIONS_SYMBOL_LAYER, onStationClick);
@@ -932,6 +955,16 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         },
         refreshLiveStations() {
           void syncViewport(true);
+        },
+        getCamera() {
+          const map = mapRef.current;
+          if (!map) return null;
+          const center = map.getCenter();
+          return {
+            lat: center.lat,
+            lon: center.lng,
+            zoom: map.getZoom(),
+          };
         },
       }),
       [syncViewport, updateSourceData],
