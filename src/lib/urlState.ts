@@ -7,6 +7,7 @@ export interface InitialMapUrlState {
   center?: [number, number];
   zoom?: number;
   filters: FilterState;
+  stationId?: string;
 }
 
 const MIN_URL_ZOOM = 5.5;
@@ -72,6 +73,9 @@ export function parseInitialMapUrlState(search: string): InitialMapUrlState {
     zoom = DEFAULT_DEEPLINK_ZOOM;
   }
 
+  const stationRaw = params.get('station')?.trim();
+  const stationId = stationRaw ? stationRaw : undefined;
+
   return {
     center,
     zoom,
@@ -81,6 +85,7 @@ export function parseInitialMapUrlState(search: string): InitialMapUrlState {
       filters.connectorType === 'ALL'
         ? DEFAULT_FILTERS
         : filters,
+    stationId,
   };
 }
 
@@ -91,6 +96,7 @@ export interface BuildMapDeepLinkOptions {
   onlyAvailable?: boolean;
   fastOnly?: boolean;
   connectorType?: ConnectorFilter;
+  stationId?: string | null;
 }
 
 function applyMapDeepLinkParams(
@@ -118,6 +124,11 @@ function applyMapDeepLinkParams(
     params.set('connector', options.connectorType.toLowerCase());
   } else {
     params.delete('connector');
+  }
+  if (options.stationId) {
+    params.set('station', options.stationId);
+  } else {
+    params.delete('station');
   }
 }
 

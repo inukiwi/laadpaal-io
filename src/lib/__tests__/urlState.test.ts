@@ -77,4 +77,29 @@ describe('urlState', () => {
       '/?utm_source=test&fast=1&lat=52.0907&lon=5.1214&z=14.2#map',
     );
   });
+
+  it('parses and serializes stationId for shared charger links', () => {
+    const parsed = parseInitialMapUrlState(
+      '?lat=52.0907&lon=5.1214&z=16.0&station=NL-UT-123',
+    );
+    expect(parsed.stationId).toBe('NL-UT-123');
+
+    const withStation = buildUpdatedMapUrl('https://laadpaal.io/', {
+      lat: 52.0907,
+      lon: 5.1214,
+      zoom: 16,
+      stationId: 'NL-UT-123',
+    });
+    expect(withStation).toBe(
+      '/?lat=52.0907&lon=5.1214&z=16.0&station=NL-UT-123',
+    );
+
+    const cleared = buildUpdatedMapUrl(`https://laadpaal.io${withStation}`, {
+      lat: 52.0907,
+      lon: 5.1214,
+      zoom: 16,
+      stationId: null,
+    });
+    expect(cleared).toBe('/?lat=52.0907&lon=5.1214&z=16.0');
+  });
 });

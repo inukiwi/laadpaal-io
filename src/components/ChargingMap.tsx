@@ -112,6 +112,7 @@ interface ChargingMapProps {
   selectedStationId: string | null;
   initialCenter?: [number, number];
   initialZoom?: number;
+  initialStationId?: string;
   onSelectStation: (station: StationSummary | null) => void;
   onLoadingChange: (loading: boolean) => void;
   onViewportStatsChange: (stats: MapViewportStats) => void;
@@ -244,6 +245,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       selectedStationId,
       initialCenter,
       initialZoom,
+      initialStationId,
       onSelectStation,
       onLoadingChange,
       onViewportStatsChange,
@@ -288,6 +290,9 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
 
     const initialCenterRef = useRef(initialCenter);
     const initialZoomRef = useRef(initialZoom);
+    const pendingInitialStationIdRef = useRef<string | null>(
+      initialStationId ?? null,
+    );
 
     const callbacksRef = useRef({
       onSelectStation,
@@ -545,6 +550,21 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         const updatedSelected = nextById.get(selectedId);
         if (updatedSelected) {
           callbacksRef.current.onSelectStation(updatedSelected);
+        }
+      } else if (pendingInitialStationIdRef.current) {
+        const pendingId = pendingInitialStationIdRef.current;
+        pendingInitialStationIdRef.current = null;
+        const initialSelected = nextById.get(pendingId);
+        if (initialSelected) {
+          callbacksRef.current.onSelectStation(initialSelected);
+        } else {
+          for (const feature of rawFeaturesRef.current) {
+            const summary = summarizeChargingStation(feature, activeFilters);
+            if (summary.id === pendingId) {
+              callbacksRef.current.onSelectStation(summary);
+              break;
+            }
+          }
         }
       }
 

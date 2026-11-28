@@ -18,6 +18,7 @@ import {
 } from './components/ChargingMap.tsx';
 import { MapControls } from './components/MapControls.tsx';
 import { TopSearchAndFilters } from './components/TopSearchAndFilters.tsx';
+import { formatPowerKwNl } from './lib/chargingStation.ts';
 import { loadClusterMeta } from './lib/clusterClient.ts';
 import {
   buildUpdatedMapUrl,
@@ -96,6 +97,9 @@ export function App() {
   const [selectedStation, setSelectedStation] = useState<StationSummary | null>(
     null,
   );
+  const selectedStationIdRef = useRef<string | null>(
+    initialUrlState.stationId ?? null,
+  );
   const [hasSelectedStation, setHasSelectedStation] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [hasOpenedInfo, setHasOpenedInfo] = useState(false);
@@ -133,7 +137,11 @@ export function App() {
   }, [themePreference]);
 
   const syncBrowserUrl = useCallback(
-    (camera: MapCameraState, activeFilters: FilterState) => {
+    (
+      camera: MapCameraState,
+      activeFilters: FilterState,
+      stationId: string | null,
+    ) => {
       if (typeof window === 'undefined') return;
       const nextUrl = buildUpdatedMapUrl(window.location.href, {
         lat: camera.lat,
@@ -142,6 +150,7 @@ export function App() {
         onlyAvailable: activeFilters.onlyAvailable,
         fastOnly: activeFilters.fastOnly,
         connectorType: activeFilters.connectorType,
+        stationId,
       });
       const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       if (nextUrl !== currentUrl) {
@@ -154,7 +163,7 @@ export function App() {
   const handleCameraChange = useCallback(
     (camera: MapCameraState) => {
       cameraRef.current = camera;
-      syncBrowserUrl(camera, filtersRef.current);
+      syncBrowserUrl(camera, filtersRef.current, selectedStationIdRef.current);
     },
     [syncBrowserUrl],
   );
@@ -166,7 +175,7 @@ export function App() {
         cameraRef.current ?? mapHandleRef.current?.getCamera() ?? null;
       if (camera) {
         cameraRef.current = camera;
-        syncBrowserUrl(camera, nextFilters);
+        syncBrowserUrl(camera, nextFilters, selectedStationIdRef.current);
       }
     },
     [syncBrowserUrl],
@@ -178,27 +187,98 @@ export function App() {
     );
   }, []);
 
-  const handleSelectStation = useCallback((station: StationSummary | null) => {
-    setSelectedStation(station);
-    if (station !== null) {
-      setHasSelectedStation(true);
-      setInfoOpen(false);
-    }
-  }, []);
+  const handleSelectStation = useCallback(
+    (station: StationSummary | null) => {
+      const nextId = station?.id ?? null;
+      const prevId = selectedStationIdRef.current;
+      selectedStationIdRef.current = nextId;
+      setSelectedStation(station);
+      if (station !== null) {
+        setHasSelectedStation(true);
+        setInfoOpen(false);
+      }
+      if (nextId !== prevId) {
+        const camera =
+          cameraRef.current ?? mapHandleRef.current?.getCamera() ?? null;
+        if (camera) {
+          cameraRef.current = camera;
+          syncBrowserUrl(camera, filtersRef.current, nextId);
+        }
+      }
+    },
+    [syncBrowserUrl],
+  );
 
   const handleToggleInfo = useCallback(() => {
     if (infoOpen) {
       setInfoOpen(false);
     } else {
       setHasOpenedInfo(true);
-      setSelectedStation(null);
+      handleSelectStation(null);
       setInfoOpen(true);
     }
-  }, [infoOpen]);
+  }, [infoOpen, handleSelectStation]);
 
   const handleNotify = useCallback((message: string) => {
     M3eSnackbar.open(message, true, { duration: 4500 });
   }, []);
+
+  const handleShareStation = useCallback(
+    async (station: StationSummary) => {
+      if (typeof window === 'undefined') return;
+      const camera = cameraRef.current ?? mapHandleRef.current?.getCamera();
+      const shareZoom = Math.max(camera?.zoom ?? 16, 16);
+      const relativeUrl = buildUpdatedMapUrl(window.location.href, {
+        lat: station.lat,
+        lon: station.lon,
+        zoom: shareZoom,
+        onlyAvailable: filtersRef.current.onlyAvailable,
+        fastOnly: filtersRef.current.fastOnly,
+        connectorType: filtersRef.current.connectorType,
+        stationId: station.id,
+      });
+      const shareUrl = new URL(relativeUrl, window.location.origin).toString();
+
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function'
+      ) {
+        const powerLabel =
+          station.maxPowerKw > 0 ? formatPowerKwNl(station.maxPowerKw) : null;
+        const shareText = powerLabel
+          ? `${station.address} (${station.operatorLabel}, ${powerLabel})`
+          : `${station.address} (${station.operatorLabel})`;
+        try {
+          await navigator.share({
+            title: `${station.address} — Laadpaal.io`,
+            text: shareText,
+            url: shareUrl,
+          });
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            return;
+          }
+        }
+      }
+
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard?.writeText
+      ) {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          handleNotify('Link gekopieerd naar klembord.');
+          return;
+        } catch {
+          // Fall through to error notification
+        }
+      }
+
+      handleNotify('Kon de link niet delen of kopiëren.');
+    },
+    [handleNotify],
+  );
 
   const handleLocateMe = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -240,6 +320,7 @@ export function App() {
           selectedStationId={selectedStation?.id ?? null}
           initialCenter={initialUrlState.center}
           initialZoom={initialUrlState.zoom}
+          initialStationId={initialUrlState.stationId}
           onSelectStation={handleSelectStation}
           onLoadingChange={setLoading}
           onViewportStatsChange={setStats}
@@ -255,7 +336,7 @@ export function App() {
           infoOpen={infoOpen}
           onToggleInfo={handleToggleInfo}
           onSelectLocation={(loc) => {
-            setSelectedStation(null);
+            handleSelectStation(null);
             setInfoOpen(false);
             mapHandleRef.current?.flyTo(loc.lat, loc.lon, loc.zoom);
           }}
@@ -276,8 +357,9 @@ export function App() {
           {hasSelectedStation && (
             <StationDetailSheet
               station={selectedStation}
-              onClose={() => setSelectedStation(null)}
+              onClose={() => handleSelectStation(null)}
               onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
+              onShare={(station) => void handleShareStation(station)}
             />
           )}
         </Suspense>

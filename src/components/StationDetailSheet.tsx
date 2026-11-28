@@ -22,14 +22,19 @@ interface StationDetailSheetProps {
   station: StationSummary | null;
   onClose: () => void;
   onRefresh: () => void;
+  onShare?: (station: StationSummary) => void;
 }
 
 function StationDetailBody({
   station,
+  isCompact,
   onRefresh,
+  onShare,
 }: {
   station: StationSummary;
+  isCompact: boolean;
   onRefresh: () => void;
+  onShare?: (station: StationSummary) => void;
 }) {
   const allAvailabilities = station.feature.properties.availabilities ?? [];
   const headline = formatAvailabilityHeadlineNl(station);
@@ -111,6 +116,27 @@ function StationDetailBody({
           <AppIcon name="refresh" slot="icon" />
           Vernieuw
         </M3eButton>
+        {onShare &&
+          (isCompact ? (
+            <M3eIconButton
+              className="detail-action-share"
+              variant="tonal"
+              aria-label="Delen"
+              title="Delen"
+              onClick={() => onShare(station)}
+            >
+              <AppIcon name="share" />
+            </M3eIconButton>
+          ) : (
+            <M3eButton
+              className="detail-action-share"
+              variant="tonal"
+              onClick={() => onShare(station)}
+            >
+              <AppIcon name="share" slot="icon" />
+              Delen
+            </M3eButton>
+          ))}
       </div>
     </>
   );
@@ -120,6 +146,7 @@ export function StationDetailSheet({
   station,
   onClose,
   onRefresh,
+  onShare,
 }: StationDetailSheetProps) {
   const isCompact = useIsCompactViewport();
   const [displayStation, setDisplayStation] = useState<StationSummary | null>(
@@ -156,7 +183,12 @@ export function StationDetailSheet({
           </M3eIconButton>
         </div>
 
-        <StationDetailBody station={displayStation} onRefresh={onRefresh} />
+        <StationDetailBody
+          station={displayStation}
+          isCompact={isCompact}
+          onRefresh={onRefresh}
+          onShare={onShare}
+        />
       </PanelBottomSheet>
     );
   }
@@ -182,7 +214,12 @@ export function StationDetailSheet({
         </div>
 
         <div slot="content">
-          <StationDetailBody station={station} onRefresh={onRefresh} />
+          <StationDetailBody
+            station={station}
+            isCompact={isCompact}
+            onRefresh={onRefresh}
+            onShare={onShare}
+          />
         </div>
       </M3eCard>
     </aside>

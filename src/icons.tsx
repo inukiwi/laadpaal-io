@@ -18,6 +18,7 @@ import '@m3e/icons/rounded/refresh';
 import '@m3e/icons/rounded/remove';
 import '@m3e/icons/rounded/schedule';
 import '@m3e/icons/rounded/search';
+import '@m3e/icons/rounded/share';
 
 import { M3eIcon } from '@m3e/react/icon';
 
@@ -41,7 +42,8 @@ export type AppIconName =
   | 'refresh'
   | 'remove'
   | 'schedule'
-  | 'search';
+  | 'search'
+  | 'share';
 
 interface AppIconProps {
   name: AppIconName;
