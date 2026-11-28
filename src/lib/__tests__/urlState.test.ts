@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_FILTERS } from '../chargingStation.ts';
+import { buildMapDeepLink, parseInitialMapUrlState } from '../urlState.ts';
+
+describe('urlState', () => {
+  it('returns default filters and undefined center/zoom for empty search', () => {
+    expect(parseInitialMapUrlState('')).toEqual({
+      center: undefined,
+      zoom: undefined,
+      filters: DEFAULT_FILTERS,
+    });
+  });
+
+  it('parses valid Netherlands coordinates, zoom, and filter flags', () => {
+    const state = parseInitialMapUrlState(
+      '?lat=52.3676&lon=4.9041&z=13.8&available=1&fast=true&connector=ccs',
+    );
+    expect(state.center).toEqual([4.9041, 52.3676]);
+    expect(state.zoom).toBe(13.8);
+    expect(state.filters).toEqual({
+      onlyAvailable: true,
+      fastOnly: true,
+      connectorType: 'CCS',
+    });
+  });
+
+  it('defaults zoom to 14 when valid coordinates are provided without z', () => {
+    const state = parseInitialMapUrlState('?lat=52.0907&lon=5.1214');
+    expect(state.center).toEqual([5.1214, 52.0907]);
+    expect(state.zoom).toBe(14);
+  });
+
+  it('ignores coordinates outside the Netherlands and clamps zoom bounds', () => {
+    const outside = parseInitialMapUrlState('?lat=48.8566&lon=2.3522&z=99');
+    expect(outside.center).toBeUndefined();
+    expect(outside.zoom).toBe(18.5);
+
+    const lowZoom = parseInitialMapUrlState('?lat=52.0907&lon=5.1214&z=1');
+    expect(lowZoom.center).toEqual([5.1214, 52.0907]);
+    expect(lowZoom.zoom).toBe(5.5);
+  });
+
+  it('handles NaN coordinates and builds clean deep-links', () => {
+    const invalid = parseInitialMapUrlState('?lat=abc&lon=4.9&connector=ccs2');
+    expect(invalid.center).toBeUndefined();
+    expect(invalid.filters.connectorType).toBe('CCS');
+
+    expect(
+      buildMapDeepLink({
+        lat: 52.3676,
+        lon: 4.9041,
+        zoom: 13.8,
+        fastOnly: true,
+        connectorType: 'TYPE2',
+      }),
+    ).toBe('/?lat=52.3676&lon=4.9041&z=13.8&fast=1&connector=type2');
+  });
+});

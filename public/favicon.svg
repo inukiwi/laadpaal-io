@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Laadpaal.io">
+  <rect width="512" height="512" rx="112" fill="#006B5E" />
+  <path
+    d="M276 84 148 274h96l-24 154 144-198h-96l8-146Z"
+    fill="#FFFFFF"
+    stroke="#FFFFFF"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+</svg>

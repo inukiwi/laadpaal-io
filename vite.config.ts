@@ -123,6 +123,31 @@ export default defineConfig({
   worker: {
     format: 'es',
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/maplibre-gl')) {
+            return 'maplibre';
+          }
+          if (
+            id.includes('node_modules/@m3e/') ||
+            id.includes('node_modules/lit') ||
+            id.includes('node_modules/@lit/')
+          ) {
+            return 'm3e';
+          }
+          if (
+            id.includes('node_modules/react-dom') ||
+            id.includes('node_modules/react/')
+          ) {
+            return 'react-vendor';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   optimizeDeps: {
     exclude: ['maplibre-gl'],
   },

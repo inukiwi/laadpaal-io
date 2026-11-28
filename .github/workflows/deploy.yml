@@ -47,7 +47,7 @@ jobs:
 
       - name: Build production SPA
         env:
-          BASE_PATH: ./
+          BASE_PATH: /
           VITE_TILE_API_BASE: ${{ vars.VITE_TILE_API_BASE }}
         run: npm run build
 

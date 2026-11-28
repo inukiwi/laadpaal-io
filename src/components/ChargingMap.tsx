@@ -102,6 +102,8 @@ interface ChargingMapProps {
   isDark: boolean;
   filters: FilterState;
   selectedStationId: string | null;
+  initialCenter?: [number, number];
+  initialZoom?: number;
   onSelectStation: (station: StationSummary | null) => void;
   onLoadingChange: (loading: boolean) => void;
   onViewportStatsChange: (stats: MapViewportStats) => void;
@@ -231,6 +233,8 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       isDark,
       filters,
       selectedStationId,
+      initialCenter,
+      initialZoom,
       onSelectStation,
       onLoadingChange,
       onViewportStatsChange,
@@ -270,6 +274,9 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
     filtersRef.current = filters;
     const selectedIdRef = useRef(selectedStationId);
     selectedIdRef.current = selectedStationId;
+
+    const initialCenterRef = useRef(initialCenter);
+    const initialZoomRef = useRef(initialZoom);
 
     const callbacksRef = useRef({
       onSelectStation,
@@ -660,12 +667,22 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         initialViewport.width,
         initialViewport.height,
       );
+      const requestedCenter = initialCenterRef.current ?? NL_DEFAULT_CENTER;
+      const requestedZoom =
+        initialZoomRef.current ?? Math.max(NL_DEFAULT_ZOOM, initialMinZoom);
+      const constrainedInitial = constrainNetherlandsCamera(
+        requestedCenter[0],
+        requestedCenter[1],
+        requestedZoom,
+        initialViewport.width,
+        initialViewport.height,
+      );
 
       const map = new MapLibreMap({
         container: containerEl,
         style: getMapStyle(isDarkRef.current),
-        center: NL_DEFAULT_CENTER,
-        zoom: Math.max(NL_DEFAULT_ZOOM, initialMinZoom),
+        center: [constrainedInitial.lng, constrainedInitial.lat],
+        zoom: constrainedInitial.zoom,
         minZoom: initialMinZoom,
         maxZoom: NL_MAX_ZOOM,
         renderWorldCopies: false,

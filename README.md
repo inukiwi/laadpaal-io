@@ -1,5 +1,7 @@
 # Laadpaal.io — Openbare Laadpalen Nederland
 
+Deze website is live te bezoeken op [https://laadpaal.io](https://laadpaal.io).
+
 Een open-source Single Page Application (SPA) voor GitHub Pages die openbare EV-laadlocaties in Nederland toont met live beschikbaarheid via **NDW DOT-NL**, gebouwd met **MapLibre GL JS + OpenFreeMap (OpenStreetMap)** en **Material 3 Expressive** (`@m3e/web` + `@m3e/react`).
 
 ## Local development
@@ -15,7 +17,7 @@ npm run dev
 ```bash
 npm run typecheck
 npm test
-npm run build
+npm run build   # Builds SPA + static Dutch city SEO pages & sitemap.xml in dist/
 ```
 
 ## Deploying Cloudflare Worker

@@ -1,23 +1,38 @@
 import { M3eSnackbar } from '@m3e/react/snackbar';
 import { M3eTheme, type M3eThemeElement } from '@m3e/react/theme';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ChargingMap,
   type ChargingMapHandle,
   type MapViewportStats,
 } from './components/ChargingMap.tsx';
-import { InfoPanel } from './components/InfoPanel.tsx';
 import { MapControls } from './components/MapControls.tsx';
-import { StationDetailSheet } from './components/StationDetailSheet.tsx';
 import { TopSearchAndFilters } from './components/TopSearchAndFilters.tsx';
-import { DEFAULT_FILTERS } from './lib/chargingStation.ts';
 import { loadClusterMeta } from './lib/clusterClient.ts';
+import { parseInitialMapUrlState } from './lib/urlState.ts';
 import type {
   ClusterMeta,
   FilterState,
   StationSummary,
   ThemePreference,
 } from './types/charging.ts';
+
+const InfoPanel = lazy(() =>
+  import('./components/InfoPanel.tsx').then((m) => ({ default: m.InfoPanel })),
+);
+const StationDetailSheet = lazy(() =>
+  import('./components/StationDetailSheet.tsx').then((m) => ({
+    default: m.StationDetailSheet,
+  })),
+);
 
 const THEME_STORAGE_KEY = 'laadpaal-io-theme';
 
@@ -46,20 +61,30 @@ export function App() {
   const mapHandleRef = useRef<ChargingMapHandle | null>(null);
   const themeRef = useRef<M3eThemeElement | null>(null);
 
+  const initialUrlState = useMemo(
+    () =>
+      parseInitialMapUrlState(
+        typeof window !== 'undefined' ? window.location.search : '',
+      ),
+    [],
+  );
+
   const [themePreference, setThemePreference] =
     useState<ThemePreference>(loadInitialTheme);
   const [isDark, setIsDark] = useState<boolean>(() =>
     resolveIsDark(loadInitialTheme()),
   );
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<FilterState>(initialUrlState.filters);
   const [selectedStation, setSelectedStation] = useState<StationSummary | null>(
     null,
   );
+  const [hasSelectedStation, setHasSelectedStation] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [hasOpenedInfo, setHasOpenedInfo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [clusterMeta, setClusterMeta] = useState<ClusterMeta | null>(null);
   const [stats, setStats] = useState<MapViewportStats>({
-    zoom: 8,
+    zoom: initialUrlState.zoom ?? 8,
     mode: 'clusters',
     visibleStations: 0,
     availableConnections: 0,
@@ -97,6 +122,7 @@ export function App() {
   const handleSelectStation = useCallback((station: StationSummary | null) => {
     setSelectedStation(station);
     if (station !== null) {
+      setHasSelectedStation(true);
       setInfoOpen(false);
     }
   }, []);
@@ -105,6 +131,7 @@ export function App() {
     if (infoOpen) {
       setInfoOpen(false);
     } else {
+      setHasOpenedInfo(true);
       setSelectedStation(null);
       setInfoOpen(true);
     }
@@ -143,11 +170,17 @@ export function App() {
       strongFocus
     >
       <main className={`app-shell${isDark ? ' app-shell--dark' : ''}`}>
+        <h1 className="sr-only">
+          Laadpaal.io — Openbare laadpalen in Nederland met live beschikbaarheid
+        </h1>
+
         <ChargingMap
           ref={mapHandleRef}
           isDark={isDark}
           filters={filters}
           selectedStationId={selectedStation?.id ?? null}
+          initialCenter={initialUrlState.center}
+          initialZoom={initialUrlState.zoom}
           onSelectStation={handleSelectStation}
           onLoadingChange={setLoading}
           onViewportStatsChange={setStats}
@@ -179,17 +212,25 @@ export function App() {
           onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
         />
 
-        <StationDetailSheet
-          station={selectedStation}
-          onClose={() => setSelectedStation(null)}
-          onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
-        />
+        <Suspense fallback={null}>
+          {hasSelectedStation && (
+            <StationDetailSheet
+              station={selectedStation}
+              onClose={() => setSelectedStation(null)}
+              onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
+            />
+          )}
+        </Suspense>
 
-        <InfoPanel
-          open={infoOpen}
-          isLiveMode={stats.mode === 'live'}
-          onClose={() => setInfoOpen(false)}
-        />
+        <Suspense fallback={null}>
+          {hasOpenedInfo && (
+            <InfoPanel
+              open={infoOpen}
+              isLiveMode={stats.mode === 'live'}
+              onClose={() => setInfoOpen(false)}
+            />
+          )}
+        </Suspense>
       </main>
     </M3eTheme>
   );
