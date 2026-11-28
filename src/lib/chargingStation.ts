@@ -78,14 +78,14 @@ export function summarizeChargingStation(
 
   const matchingAvailabilities = hasKnownAvailability
     ? rawAvailabilities.filter((item) => {
-        if (filters.fastOnly && !isFastChargerAvailability(item)) {
-          return false;
-        }
-        if (!matchesConnectorFilter(item, filters.connectorType)) {
-          return false;
-        }
-        return true;
-      })
+      if (filters.fastOnly && !isFastChargerAvailability(item)) {
+        return false;
+      }
+      if (!matchesConnectorFilter(item, filters.connectorType)) {
+        return false;
+      }
+      return true;
+    })
     : [];
 
   let availableCount = 0;
@@ -171,7 +171,7 @@ export function formatConnectorTypeNl(type: ConnectorType): string {
 }
 
 export function formatConnectorFormatNl(format: ConnectorFormat): string {
-  return format === 'CABLE' ? 'Vaste kabel' : 'Stekkerdoos';
+  return format === 'CABLE' ? 'Vaste kabel' : 'Eigen kabel';
 }
 
 export function formatConnectorLabelNl(

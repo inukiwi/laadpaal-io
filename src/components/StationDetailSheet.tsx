@@ -1,11 +1,10 @@
-import { M3eBottomSheet } from '@m3e/react/bottom-sheet';
 import { M3eButton } from '@m3e/react/button';
 import { M3eCard } from '@m3e/react/card';
 import { M3eDivider } from '@m3e/react/divider';
 import { M3eHeading } from '@m3e/react/heading';
 import { M3eIconButton } from '@m3e/react/icon-button';
 import { M3eList, M3eListItem } from '@m3e/react/list';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppIcon } from '../icons.tsx';
 import {
   formatAvailabilityHeadlineNl,
@@ -16,6 +15,7 @@ import {
   normalizePowerKw,
 } from '../lib/chargingStation.ts';
 import type { StationSummary } from '../types/charging.ts';
+import { PanelBottomSheet } from './PanelBottomSheet.tsx';
 
 interface StationDetailSheetProps {
   station: StationSummary | null;
@@ -137,35 +137,46 @@ export function StationDetailSheet({
   onRefresh,
 }: StationDetailSheetProps) {
   const isCompact = useIsCompactViewport();
+  const [displayStation, setDisplayStation] = useState<StationSummary | null>(
+    station,
+  );
 
-  if (!station) return null;
+  if (station && station !== displayStation) {
+    setDisplayStation(station);
+  } else if (!isCompact && !station && displayStation !== null) {
+    setDisplayStation(null);
+  }
+
+  const handleExited = useCallback(() => {
+    setDisplayStation(null);
+  }, []);
 
   if (isCompact) {
+    if (!displayStation) return null;
     return (
-      <M3eBottomSheet
-        open
-        handle
-        hideable
-        handleLabel="Sleep om paneel aan te passen of te sluiten"
-        detents={['fit', 'half', 'full']}
-        onClosed={onClose}
+      <PanelBottomSheet
+        open={Boolean(station)}
+        onClose={onClose}
+        onExited={handleExited}
       >
         <div slot="header" className="detail-header">
           <div>
             <M3eHeading variant="title" size="large" level={2}>
-              {station.address}
+              {displayStation.address}
             </M3eHeading>
-            <p className="detail-subtitle">{station.operatorLabel}</p>
+            <p className="detail-subtitle">{displayStation.operatorLabel}</p>
           </div>
           <M3eIconButton aria-label="Sluiten" onClick={onClose}>
             <AppIcon name="close" />
           </M3eIconButton>
         </div>
 
-        <StationDetailBody station={station} onRefresh={onRefresh} />
-      </M3eBottomSheet>
+        <StationDetailBody station={displayStation} onRefresh={onRefresh} />
+      </PanelBottomSheet>
     );
   }
+
+  if (!station) return null;
 
   return (
     <aside

@@ -182,65 +182,67 @@ export function TopSearchAndFilters({
         </M3eIconButton>
       </div>
 
-      {isLiveMode && (
-        <div className="filter-strip">
-          <M3eFilterChipSet multi aria-label="Filter laadpalen">
-            <M3eFilterChip
-              variant="elevated"
-              selected={filters.onlyAvailable}
-              onClick={() =>
-                onFiltersChange({
-                  ...filters,
-                  onlyAvailable: !filters.onlyAvailable,
-                })
-              }
-            >
-              <AppIcon name="ev_station" slot="icon" />
-              Alleen beschikbaar
-            </M3eFilterChip>
+      <div
+        className={`filter-strip${isLiveMode ? ' filter-strip--visible' : ' filter-strip--hidden'}`}
+        aria-hidden={!isLiveMode}
+        inert={!isLiveMode}
+      >
+        <M3eFilterChipSet multi aria-label="Filter laadpalen">
+          <M3eFilterChip
+            variant="elevated"
+            selected={filters.onlyAvailable}
+            onClick={() =>
+              onFiltersChange({
+                ...filters,
+                onlyAvailable: !filters.onlyAvailable,
+              })
+            }
+          >
+            <AppIcon name="ev_station" slot="icon" />
+            Alleen beschikbaar
+          </M3eFilterChip>
 
-            <M3eFilterChip
-              variant="elevated"
-              selected={filters.fastOnly}
-              onClick={() =>
-                onFiltersChange({
-                  ...filters,
-                  fastOnly: !filters.fastOnly,
-                })
-              }
-            >
-              <AppIcon name="bolt" slot="icon" />
-              Snelladen (≥50 kW)
-            </M3eFilterChip>
+          <M3eFilterChip
+            variant="elevated"
+            selected={filters.fastOnly}
+            onClick={() =>
+              onFiltersChange({
+                ...filters,
+                fastOnly: !filters.fastOnly,
+              })
+            }
+          >
+            <AppIcon name="bolt" slot="icon" />
+            Snelladen (≥50 kW)
+          </M3eFilterChip>
 
-            <M3eFilterChip
-              variant="elevated"
-              selected={filters.connectorType === 'TYPE2'}
-              onClick={() => toggleConnector('TYPE2')}
-            >
-              <AppIcon name="power" slot="icon" />
-              Type 2
-            </M3eFilterChip>
+          <M3eFilterChip
+            variant="elevated"
+            selected={filters.connectorType === 'TYPE2'}
+            onClick={() => toggleConnector('TYPE2')}
+          >
+            <AppIcon name="power" slot="icon" />
+            Type 2
+          </M3eFilterChip>
 
-            <M3eFilterChip
-              variant="elevated"
-              selected={filters.connectorType === 'CCS'}
-              onClick={() => toggleConnector('CCS')}
-            >
-              <AppIcon name="electrical_services" slot="icon" />
-              CCS2
-            </M3eFilterChip>
+          <M3eFilterChip
+            variant="elevated"
+            selected={filters.connectorType === 'CCS'}
+            onClick={() => toggleConnector('CCS')}
+          >
+            <AppIcon name="electrical_services" slot="icon" />
+            CCS2
+          </M3eFilterChip>
 
-            <M3eFilterChip
-              variant="elevated"
-              selected={filters.connectorType === 'CHADEMO'}
-              onClick={() => toggleConnector('CHADEMO')}
-            >
-              CHAdeMO
-            </M3eFilterChip>
-          </M3eFilterChipSet>
-        </div>
-      )}
+          <M3eFilterChip
+            variant="elevated"
+            selected={filters.connectorType === 'CHADEMO'}
+            onClick={() => toggleConnector('CHADEMO')}
+          >
+            CHAdeMO
+          </M3eFilterChip>
+        </M3eFilterChipSet>
+      </div>
     </header>
   );
 }

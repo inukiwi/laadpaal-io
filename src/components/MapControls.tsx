@@ -5,6 +5,7 @@ import { M3eLoadingIndicator } from '@m3e/react/loading-indicator';
 import { M3eToolbar } from '@m3e/react/toolbar';
 import { AppIcon } from '../icons.tsx';
 import { formatRelativeTimeNl } from '../lib/chargingStation.ts';
+import { useIsCompactViewport } from '../lib/useIsCompactViewport.ts';
 import type { ClusterMeta } from '../types/charging.ts';
 import type { MapViewportStats } from './ChargingMap.tsx';
 
@@ -27,7 +28,9 @@ export function MapControls({
   onLocateMe,
   onRefresh,
 }: MapControlsProps) {
-  const statusText =
+  const isCompact = useIsCompactViewport();
+
+  const fullStatusText =
     stats.mode === 'clusters'
       ? clusterMeta
         ? `${clusterMeta.totalLocations.toLocaleString('nl-NL')} laadlocaties in NL • Zoom in voor live beschikbaarheid`
@@ -35,6 +38,16 @@ export function MapControls({
       : stats.visibleStations === 0
         ? 'Geen laadpalen in beeld met huidige filters'
         : `${stats.visibleStations.toLocaleString('nl-NL')} locaties • ${stats.availableConnections.toLocaleString('nl-NL')} van ${stats.totalConnections.toLocaleString('nl-NL')} vrij`;
+
+  const statusText = !isCompact
+    ? fullStatusText
+    : stats.mode === 'clusters'
+      ? clusterMeta
+        ? `${clusterMeta.totalLocations.toLocaleString('nl-NL')} laadlocaties • Zoom in`
+        : 'Zoom in voor live beschikbaarheid'
+      : stats.visibleStations === 0
+        ? 'Geen laadpalen met deze filters'
+        : `${stats.visibleStations.toLocaleString('nl-NL')} locaties • ${stats.availableConnections.toLocaleString('nl-NL')}/${stats.totalConnections.toLocaleString('nl-NL')} vrij`;
 
   return (
     <>
@@ -88,7 +101,7 @@ export function MapControls({
 
       <div className="overlay-status">
         <M3eCard variant="elevated">
-          <div className="status-pill-content">
+          <div className="status-pill-content" title={fullStatusText}>
             <AppIcon
               name={stats.mode === 'live' ? 'ev_station' : 'search'}
               filled={stats.mode === 'live'}

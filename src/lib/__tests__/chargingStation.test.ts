@@ -129,7 +129,7 @@ describe('chargingStation helpers', () => {
 
   it('formats Dutch connector labels and compact counts', () => {
     expect(formatConnectorLabelNl('IEC_62196_T2', 'SOCKET')).toBe(
-      'Type 2 (Stekkerdoos)',
+      'Type 2 (Eigen kabel)',
     );
     expect(formatConnectorLabelNl('IEC_62196_T2_COMBO', 'CABLE')).toBe(
       'CCS2 (Vaste kabel)',

@@ -26,21 +26,79 @@ body,
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
 }
 
-.maplibregl-ctrl-attrib {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) 88%, transparent) !important;
-  color: var(--md-sys-color-on-surface-variant) !important;
-  font-size: 11px !important;
+.map-viewport .maplibregl-ctrl-bottom-right {
+  z-index: 620;
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.maplibregl-ctrl-attrib a {
-  color: var(--md-sys-color-primary) !important;
+.map-viewport .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 90%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  line-height: 20px;
+  box-shadow: var(--md-sys-elevation-level1, 0 1px 3px rgba(0, 0, 0, 0.16));
 }
 
-.maplibregl-ctrl-attrib-button {
-  background-color: var(--md-sys-color-surface-container-high) !important;
+.map-viewport .maplibregl-ctrl-attrib.maplibregl-compact {
+  box-sizing: border-box;
+  min-height: 24px;
+  margin: 0 10px 8px 10px;
+  max-width: calc(100vw - 20px);
+}
+
+.map-viewport .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show {
+  padding: 2px 28px 2px 10px;
+}
+
+.map-viewport .maplibregl-ctrl-attrib-inner {
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  line-height: 20px;
+}
+
+.map-viewport .maplibregl-ctrl-attrib-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.map-viewport .maplibregl-ctrl-attrib a {
+  color: var(--md-sys-color-primary);
+}
+
+.map-viewport .maplibregl-ctrl-attrib-button {
+  background-color: var(--md-sys-color-surface-container-high);
+  background-image: none;
+}
+
+.map-viewport .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+}
+
+.map-viewport .maplibregl-ctrl-attrib-button::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--md-sys-color-on-surface-variant);
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E")
+    center / 24px 24px no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E")
+    center / 24px 24px no-repeat;
+}
+
+.map-viewport .maplibregl-ctrl-attrib-button:hover::before {
+  background-color: var(--md-sys-color-on-surface);
+}
+
+.map-viewport .maplibregl-ctrl-attrib-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--md-sys-color-primary);
+}
+
+.map-viewport .maplibregl-ctrl-attrib-button:focus:not(:focus-visible) {
+  box-shadow: none;
 }
 
 /* Floating top search + filter overlay */
@@ -58,6 +116,8 @@ body,
 }
 
 .overlay-top__row {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -72,6 +132,7 @@ body,
 
 .search-container m3e-search-bar {
   width: 100%;
+  border-radius: var(--m3e-search-bar-container-shape, var(--md-sys-shape-corner-full, 9999px));
   box-shadow: var(--md-sys-elevation-level2, 0 2px 8px rgba(0, 0, 0, 0.16));
 }
 
@@ -93,18 +154,91 @@ body,
   pointer-events: auto;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 2px;
+  padding: 6px 2px 8px;
+  margin: -6px -2px -6px;
+  transition: visibility 0s linear 0s;
 }
 
 .filter-strip::-webkit-scrollbar {
   display: none;
 }
 
+.filter-strip--hidden {
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 240ms;
+}
+
+.filter-strip m3e-filter-chip {
+  transform-origin: top center;
+  will-change: transform, opacity;
+  transition:
+    opacity var(--md-sys-motion-duration-medium1, 250ms)
+      var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
+    transform var(--md-sys-motion-duration-medium1, 250ms)
+      var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.filter-strip--visible m3e-filter-chip {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.filter-strip--visible m3e-filter-chip:nth-child(1) {
+  transition-delay: 0ms;
+}
+
+.filter-strip--visible m3e-filter-chip:nth-child(2) {
+  transition-delay: 30ms;
+}
+
+.filter-strip--visible m3e-filter-chip:nth-child(3) {
+  transition-delay: 60ms;
+}
+
+.filter-strip--visible m3e-filter-chip:nth-child(4) {
+  transition-delay: 90ms;
+}
+
+.filter-strip--visible m3e-filter-chip:nth-child(5) {
+  transition-delay: 120ms;
+}
+
+.filter-strip--hidden m3e-filter-chip {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.92);
+  transition:
+    opacity var(--md-sys-motion-duration-short3, 180ms)
+      var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
+    transform var(--md-sys-motion-duration-short3, 180ms)
+      var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
+}
+
+.filter-strip--hidden m3e-filter-chip:nth-child(1) {
+  transition-delay: 48ms;
+}
+
+.filter-strip--hidden m3e-filter-chip:nth-child(2) {
+  transition-delay: 36ms;
+}
+
+.filter-strip--hidden m3e-filter-chip:nth-child(3) {
+  transition-delay: 24ms;
+}
+
+.filter-strip--hidden m3e-filter-chip:nth-child(4) {
+  transition-delay: 12ms;
+}
+
+.filter-strip--hidden m3e-filter-chip:nth-child(5) {
+  transition-delay: 0ms;
+}
+
 /* Floating bottom-right map controls */
 .overlay-controls {
   position: absolute;
   right: max(14px, env(safe-area-inset-right));
-  bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px));
+  bottom: max(42px, calc(env(safe-area-inset-bottom) + 40px));
   z-index: 600;
   display: flex;
   flex-direction: column;
@@ -121,21 +255,25 @@ body,
 .overlay-status {
   position: absolute;
   left: 50%;
-  bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+  bottom: max(42px, calc(env(safe-area-inset-bottom) + 40px));
   transform: translateX(-50%);
   z-index: 550;
   display: flex;
   align-items: center;
   gap: 10px;
   pointer-events: none;
-  max-width: calc(100vw - 140px);
+  max-width: calc(100vw - 212px - env(safe-area-inset-right, 0px) * 2);
 }
 
 .overlay-status > * {
   pointer-events: auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .status-pill-content {
+  box-sizing: border-box;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -145,6 +283,16 @@ body,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.status-pill-content m3e-icon {
+  flex-shrink: 0;
+}
+
+.status-pill-content span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 /* Mobile bottom sheet detail panel */
@@ -163,6 +311,8 @@ m3e-bottom-sheet {
   display: flex;
   flex-direction: column;
   pointer-events: none;
+  transition: top var(--md-sys-motion-duration-medium1, 250ms)
+    var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 
 .station-side-panel m3e-card {
@@ -250,15 +400,44 @@ m3e-bottom-sheet {
   flex-wrap: wrap;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .filter-strip,
+  .filter-strip--hidden,
+  .filter-strip m3e-filter-chip,
+  .filter-strip--hidden m3e-filter-chip,
+  .station-side-panel {
+    transition: none;
+    transition-delay: 0s;
+  }
+}
+
 @media (max-width: 767px) {
   .overlay-top {
     max-width: none;
   }
 
   .overlay-status {
-    left: 12px;
-    right: 76px;
+    left: max(12px, env(safe-area-inset-left));
+    right: calc(max(14px, env(safe-area-inset-right)) + 92px);
     transform: none;
     max-width: none;
+  }
+
+  .status-pill-content {
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+
+  .map-viewport .maplibregl-ctrl-attrib {
+    font-size: 10px;
+  }
+
+  .map-viewport .maplibregl-ctrl-attrib.maplibregl-compact {
+    margin: 0 8px 6px 8px;
+    max-width: calc(100vw - 16px);
+  }
+
+  .map-viewport .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show {
+    padding: 2px 26px 2px 8px;
   }
 }
