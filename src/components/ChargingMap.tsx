@@ -1,5 +1,6 @@
 import {
   AttributionControl,
+  LngLat,
   Map as MapLibreMap,
   setWorkerUrl,
   type GeoJSONSource,
@@ -18,6 +19,7 @@ import {
   useImperativeHandle,
   useRef,
 } from 'react';
+import { isPointInNetherlandsEnvelope } from '../../shared/nlBoundary.ts';
 import type { BBox } from '../../shared/tileGrid.ts';
 import {
   formatCompactCountNl,
@@ -41,6 +43,13 @@ import {
   getPaletteFingerprint,
   readM3eOverlayPalette,
 } from '../lib/mapStyles.ts';
+import {
+  NL_DEFAULT_CENTER,
+  NL_DEFAULT_ZOOM,
+  NL_MAX_ZOOM,
+  computeNlMinZoom,
+  constrainNetherlandsCamera,
+} from '../lib/nlMapBounds.ts';
 import { RateLimitExceededError } from '../lib/rateLimiter.ts';
 import { defaultTileClient } from '../lib/tileClient.ts';
 import type {
@@ -55,8 +64,6 @@ import type {
  * roughly matches Leaflet zoom 14.5 (~4–6 z13 DOT-NL tiles per desktop viewport).
  */
 export const LIVE_STATION_MIN_ZOOM = 13.5;
-const NL_DEFAULT_CENTER: [number, number] = [5.2913, 52.1326];
-const NL_DEFAULT_ZOOM = 7.2;
 
 const CLUSTERS_SOURCE_ID = 'ndw-clusters';
 const STATIONS_SOURCE_ID = 'ndw-stations';
@@ -644,17 +651,38 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       if (!containerRef.current || mapRef.current) return;
 
       const containerEl = containerRef.current;
+      const getViewportSize = () => ({
+        width: containerEl.clientWidth,
+        height: containerEl.clientHeight,
+      });
+      const initialViewport = getViewportSize();
+      const initialMinZoom = computeNlMinZoom(
+        initialViewport.width,
+        initialViewport.height,
+      );
+
       const map = new MapLibreMap({
         container: containerEl,
         style: getMapStyle(isDarkRef.current),
         center: NL_DEFAULT_CENTER,
-        zoom: NL_DEFAULT_ZOOM,
-        minZoom: 5.5,
-        maxZoom: 18.5,
-        maxBounds: [
-          [-1.5, 48.5],
-          [12.0, 56.0],
-        ],
+        zoom: Math.max(NL_DEFAULT_ZOOM, initialMinZoom),
+        minZoom: initialMinZoom,
+        maxZoom: NL_MAX_ZOOM,
+        renderWorldCopies: false,
+        transformConstrain: (lngLat, zoom) => {
+          const { width, height } = getViewportSize();
+          const constrained = constrainNetherlandsCamera(
+            lngLat.lng,
+            lngLat.lat,
+            zoom,
+            width,
+            height,
+          );
+          return {
+            center: new LngLat(constrained.lng, constrained.lat),
+            zoom: constrained.zoom,
+          };
+        },
         attributionControl: false,
       });
 
@@ -727,8 +755,17 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         map.getCanvas().style.cursor = '';
       };
 
+      const onResize = () => {
+        const { width, height } = getViewportSize();
+        const nextMinZoom = computeNlMinZoom(width, height);
+        if (Math.abs(map.getMinZoom() - nextMinZoom) > 1e-4) {
+          map.setMinZoom(nextMinZoom);
+        }
+      };
+
       map.on('style.load', onStyleLoad);
       map.on('styleimagemissing', onStyleImageMissing);
+      map.on('resize', onResize);
       map.on('load', () => {
         ensureOverlayLayers(map);
         void syncViewport(false);
@@ -824,6 +861,12 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
           });
         },
         showUserLocation(lat: number, lon: number) {
+          if (!isPointInNetherlandsEnvelope(lon, lat)) {
+            callbacksRef.current.onNotify(
+              'Je huidige locatie ligt buiten Nederland.',
+            );
+            return;
+          }
           const coords: [number, number] = [lon, lat];
           userLocationRef.current = coords;
           updateSourceData(

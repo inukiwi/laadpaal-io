@@ -9,14 +9,14 @@
 
 type Ring = ReadonlyArray<readonly [lon: number, lat: number]>;
 
-const NL_BBOX = {
+export const NL_BBOX = {
   minLon: 3.3,
   maxLon: 7.25,
   minLat: 50.74,
   maxLat: 53.55,
 } as const;
 
-const NL_MAINLAND_RING: Ring = [
+const NL_LAND_BORDER_AND_GRONINGEN_COAST: Ring = [
   // Zeeuws-Vlaanderen west (Cadzand / Sluis) going east along Belgian border
   [3.35, 51.38],
   [3.35, 51.27],
@@ -77,15 +77,37 @@ const NL_MAINLAND_RING: Ring = [
   [7.22, 53.03],
   [7.23, 53.2],
   [7.22, 53.26],
-  // Groningen & Friesland Wadden coast (Delfzijl -> Eemshaven -> Lauwersoog -> Harlingen -> Afsluitdijk)
+  // Groningen Wadden coast (Delfzijl -> Eemshaven)
   [7.04, 53.32],
   [6.88, 53.46],
   [6.72, 53.47],
+];
+
+const NL_MAINLAND_WADDEN_COAST: Ring = [
+  // Lauwersoog -> Harlingen -> Afsluitdijk
   [6.2, 53.43],
   [5.8, 53.41],
   [5.4, 53.28],
   [5.38, 53.07],
   [5.05, 52.96],
+];
+
+const NL_WADDEN_OUTER_ARC: Ring = [
+  // Outer Wadden Island arc: Schiermonnikoog -> Ameland -> Terschelling -> Vlieland -> Texel
+  [6.32, 53.52],
+  [6.12, 53.5],
+  [5.94, 53.48],
+  [5.59, 53.47],
+  [5.54, 53.46],
+  [5.17, 53.41],
+  [5.08, 53.33],
+  [4.92, 53.28],
+  [4.8, 53.19],
+  [4.7, 53.07],
+  [4.7, 52.99],
+];
+
+const NL_NORTH_SEA_COAST: Ring = [
   // Noord-Holland, Zuid-Holland (incl. Maasvlakte 2), Zeeland North Sea coast
   [4.71, 52.97],
   [4.66, 52.78],
@@ -99,6 +121,12 @@ const NL_MAINLAND_RING: Ring = [
   [3.43, 51.53],
   [3.52, 51.43],
   [3.35, 51.38],
+];
+
+const NL_MAINLAND_RING: Ring = [
+  ...NL_LAND_BORDER_AND_GRONINGEN_COAST,
+  ...NL_MAINLAND_WADDEN_COAST,
+  ...NL_NORTH_SEA_COAST,
 ];
 
 const NL_WADDEN_ISLAND_RINGS: ReadonlyArray<Ring> = [
@@ -140,6 +168,19 @@ const NL_WADDEN_ISLAND_RINGS: ReadonlyArray<Ring> = [
   ],
 ];
 
+/**
+ * Single connected polygon enclosing the European Netherlands mainland,
+ * IJsselmeer, Wadden Sea, and all inhabited Wadden Islands.
+ *
+ * Used for smooth map navigation constraints so users can pan seamlessly
+ * between the mainland and the Wadden Islands without ever leaving the Netherlands.
+ */
+export const NL_ENVELOPE_RING: Ring = [
+  ...NL_LAND_BORDER_AND_GRONINGEN_COAST,
+  ...NL_WADDEN_OUTER_ARC,
+  ...NL_NORTH_SEA_COAST,
+];
+
 function isPointInRing(lon: number, lat: number, ring: Ring): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -170,4 +211,21 @@ export function isPointInNetherlands(lon: number, lat: number): boolean {
   }
   if (isPointInRing(lon, lat, NL_MAINLAND_RING)) return true;
   return NL_WADDEN_ISLAND_RINGS.some((ring) => isPointInRing(lon, lat, ring));
+}
+
+/**
+ * Returns true if `[lon, lat]` lies within the unified Netherlands navigation envelope
+ * (mainland, IJsselmeer, Wadden Sea, and Wadden Islands).
+ */
+export function isPointInNetherlandsEnvelope(lon: number, lat: number): boolean {
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return false;
+  if (
+    lon < NL_BBOX.minLon ||
+    lon > NL_BBOX.maxLon ||
+    lat < NL_BBOX.minLat ||
+    lat > NL_BBOX.maxLat
+  ) {
+    return false;
+  }
+  return isPointInRing(lon, lat, NL_ENVELOPE_RING);
 }
