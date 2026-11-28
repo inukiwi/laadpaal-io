@@ -1,3 +1,4 @@
+import { isPointInNetherlands } from '../../shared/nlBoundary.ts';
 import type { BBox } from '../../shared/tileGrid.ts';
 import type { ClusterMeta, ClusterPoint, ClusterTuple } from '../types/charging.ts';
 
@@ -55,6 +56,69 @@ export async function loadClusterMeta(): Promise<ClusterMeta | null> {
   return metaPromise;
 }
 
+const COS_NL_LAT = Math.cos((52.13 * Math.PI) / 180);
+
+/**
+ * Minimum location count required for a standalone cluster at zoomed-out country/province
+ * levels. Smaller edge clusters (e.g. border corners or islands) are absorbed into their
+ * nearest hub so counts remain accurate without visual clutter.
+ */
+export function getMinStandaloneClusterCount(clusterZoom: number): number {
+  if (clusterZoom <= 6) return 100;
+  if (clusterZoom === 7) return 75;
+  if (clusterZoom === 8) return 50;
+  if (clusterZoom === 9) return 15;
+  return 0;
+}
+
+/**
+ * Absorbs tiny outlier/edge clusters below the zoom's minimum threshold into their
+ * geographically nearest larger hub, preserving total location/connector/fast-DC counts.
+ */
+export function consolidateTinyClusters(
+  points: ClusterPoint[],
+  clusterZoom: number,
+): ClusterPoint[] {
+  const minCount = getMinStandaloneClusterCount(clusterZoom);
+  if (minCount <= 0 || points.length <= 1) return points;
+
+  const hubs: ClusterPoint[] = [];
+  const tiny: ClusterPoint[] = [];
+
+  for (const point of points) {
+    if (point.locationCount >= minCount) {
+      hubs.push({ ...point });
+    } else {
+      tiny.push(point);
+    }
+  }
+
+  if (hubs.length === 0 || tiny.length === 0) {
+    return points;
+  }
+
+  for (const small of tiny) {
+    let nearest = hubs[0];
+    let bestDistSq = Number.POSITIVE_INFINITY;
+
+    for (const hub of hubs) {
+      const dx = (small.lon - hub.lon) * COS_NL_LAT;
+      const dy = small.lat - hub.lat;
+      const distSq = dx * dx + dy * dy;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        nearest = hub;
+      }
+    }
+
+    nearest.locationCount += small.locationCount;
+    nearest.connectorCount += small.connectorCount;
+    nearest.fastDcCount += small.fastDcCount;
+  }
+
+  return hubs;
+}
+
 export async function loadClustersForZoom(
   zoom: number,
   bbox?: BBox,
@@ -68,16 +132,19 @@ export async function loadClustersForZoom(
       throw new Error(`Kan geclusterde data voor zoom ${clampedZoom} niet laden.`);
     }
     const tuples = (await res.json()) as ClusterTuple[];
-    points = tuples.map(
-      ([lon, lat, locationCount, connectorCount, fastDcCount, expansionZoom]) => ({
+    const dutchClusters: ClusterPoint[] = [];
+    for (const [lon, lat, locationCount, connectorCount, fastDcCount, expansionZoom] of tuples) {
+      if (!isPointInNetherlands(lon, lat)) continue;
+      dutchClusters.push({
         lon,
         lat,
         locationCount,
         connectorCount,
         fastDcCount,
         expansionZoom,
-      }),
-    );
+      });
+    }
+    points = consolidateTinyClusters(dutchClusters, clampedZoom);
     clusterCache.set(clampedZoom, points);
   }
 

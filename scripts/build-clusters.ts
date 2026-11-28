@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import Supercluster from 'supercluster';
+import { isPointInNetherlands } from '../shared/nlBoundary.ts';
 
 export const BULK_GEOJSON_URL = 'https://opendata.ndw.nu/charging_point_locations.geojson.gz';
 export const CLUSTER_MIN_ZOOM = 5;
@@ -84,7 +85,8 @@ export function buildClusterDatasets(
       !Array.isArray(coords) ||
       coords.length < 2 ||
       !Number.isFinite(coords[0]) ||
-      !Number.isFinite(coords[1])
+      !Number.isFinite(coords[1]) ||
+      !isPointInNetherlands(coords[0], coords[1])
     ) {
       continue;
     }

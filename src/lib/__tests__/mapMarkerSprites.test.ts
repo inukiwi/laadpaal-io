@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  consolidateTinyClusters,
   resolveClusterClickZoom,
   resolveClusterZoom,
 } from '../clusterClient.ts';
@@ -132,5 +133,25 @@ describe('cluster zoom mapping', () => {
     expect(resolveClusterClickZoom(10.5, liveMin)).toBeCloseTo(12.15, 2);
     expect(resolveClusterClickZoom(12.15, liveMin)).toBeGreaterThanOrEqual(liveMin);
     expect(resolveClusterClickZoom(13.2, liveMin)).toBeLessThanOrEqual(14.2);
+  });
+
+  it('absorbs tiny edge clusters into their nearest hub at zoomed-out levels without losing counts', () => {
+    const sample = [
+      { lon: 6.56, lat: 53.22, locationCount: 1200, connectorCount: 3000, fastDcCount: 20, expansionZoom: 10 },
+      { lon: 4.9, lat: 52.37, locationCount: 5000, connectorCount: 12000, fastDcCount: 80, expansionZoom: 10 },
+      // Tiny border cluster near Groningen
+      { lon: 7.21, lat: 53.18, locationCount: 4, connectorCount: 8, fastDcCount: 1, expansionZoom: 12 },
+    ];
+
+    const mergedZ8 = consolidateTinyClusters(sample, 8);
+    expect(mergedZ8).toHaveLength(2);
+    const groningen = mergedZ8.find((c) => c.lon === 6.56);
+    expect(groningen?.locationCount).toBe(1204);
+    expect(groningen?.connectorCount).toBe(3008);
+    expect(groningen?.fastDcCount).toBe(21);
+
+    // Zoom 10+ preserves all local clusters as standalone badges
+    const unmergedZ10 = consolidateTinyClusters(sample, 10);
+    expect(unmergedZ10).toHaveLength(3);
   });
 });
