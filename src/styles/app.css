@@ -1,0 +1,259 @@
+/* Minimal layout styling — UI controls come from @m3e/web and map markers render via MapLibre WebGL */
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Roboto Flex', system-ui, -apple-system, sans-serif;
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+
+.map-viewport,
+.map-viewport.maplibregl-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 88%, transparent) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: 11px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--md-sys-color-primary) !important;
+}
+
+.maplibregl-ctrl-attrib-button {
+  background-color: var(--md-sys-color-surface-container-high) !important;
+}
+
+/* Floating top search + filter overlay */
+.overlay-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: 560px;
+}
+
+.overlay-top__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.search-container {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-container m3e-search-bar {
+  width: 100%;
+  box-shadow: var(--md-sys-elevation-level2, 0 2px 8px rgba(0, 0, 0, 0.16));
+}
+
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 700;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.search-suggestion-item {
+  cursor: pointer;
+}
+
+.filter-strip {
+  pointer-events: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.filter-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Floating bottom-right map controls */
+.overlay-controls {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px));
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.overlay-controls > * {
+  pointer-events: auto;
+}
+
+/* Floating bottom-center status & loading pill */
+.overlay-status {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+  transform: translateX(-50%);
+  z-index: 550;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  max-width: calc(100vw - 140px);
+}
+
+.overlay-status > * {
+  pointer-events: auto;
+}
+
+.status-pill-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Desktop side detail card */
+.station-side-panel {
+  position: absolute;
+  top: 132px;
+  left: 12px;
+  bottom: 24px;
+  width: min(390px, calc(100vw - 24px));
+  z-index: 650;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.station-side-panel m3e-card {
+  pointer-events: auto;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.detail-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.detail-availability-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+
+.detail-availability-banner--available {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.detail-availability-banner--occupied {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.detail-availability-banner--unknown {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.detail-availability-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.detail-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.connector-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.connector-badge--available {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.connector-badge--occupied {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  .overlay-top {
+    max-width: none;
+  }
+
+  .overlay-status {
+    left: 12px;
+    right: 76px;
+    transform: none;
+    max-width: none;
+  }
+}

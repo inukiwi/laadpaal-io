@@ -1,0 +1,9 @@
+name = "laadpaal-io-tile-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Comma-separated strict CORS allowlist (no wildcard).
+ALLOWED_ORIGINS = "https://laadpaal.io,http://localhost:5173"
+CACHE_TTL_SECONDS = "60"
+STALE_TTL_SECONDS = "600"

@@ -1,0 +1,169 @@
+import { M3eSnackbar } from '@m3e/react/snackbar';
+import { M3eTheme, type M3eThemeElement } from '@m3e/react/theme';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ChargingMap,
+  type ChargingMapHandle,
+  type MapViewportStats,
+} from './components/ChargingMap.tsx';
+import { MapControls } from './components/MapControls.tsx';
+import { StationDetailSheet } from './components/StationDetailSheet.tsx';
+import { TopSearchAndFilters } from './components/TopSearchAndFilters.tsx';
+import { DEFAULT_FILTERS } from './lib/chargingStation.ts';
+import { loadClusterMeta } from './lib/clusterClient.ts';
+import type {
+  ClusterMeta,
+  FilterState,
+  StationSummary,
+  ThemePreference,
+} from './types/charging.ts';
+
+const THEME_STORAGE_KEY = 'laadpaal-io-theme';
+
+function loadInitialTheme(): ThemePreference {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'auto' || saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return 'auto';
+}
+
+function resolveIsDark(pref: ThemePreference): boolean {
+  if (pref === 'dark') return true;
+  if (pref === 'light') return false;
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+}
+
+export function App() {
+  const mapHandleRef = useRef<ChargingMapHandle | null>(null);
+  const themeRef = useRef<M3eThemeElement | null>(null);
+
+  const [themePreference, setThemePreference] =
+    useState<ThemePreference>(loadInitialTheme);
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    resolveIsDark(loadInitialTheme()),
+  );
+  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const [selectedStation, setSelectedStation] = useState<StationSummary | null>(
+    null,
+  );
+  const [loading, setLoading] = useState(false);
+  const [clusterMeta, setClusterMeta] = useState<ClusterMeta | null>(null);
+  const [stats, setStats] = useState<MapViewportStats>({
+    zoom: 8,
+    mode: 'clusters',
+    visibleStations: 0,
+    availableConnections: 0,
+    totalConnections: 0,
+    truncated: false,
+    stale: false,
+    fetchedAt: null,
+  });
+
+  useEffect(() => {
+    void loadClusterMeta().then(setClusterMeta);
+  }, []);
+
+  useEffect(() => {
+    setIsDark(resolveIsDark(themePreference));
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, themePreference);
+    } catch {
+      // Ignore storage failures
+    }
+
+    if (themePreference !== 'auto') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setIsDark(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [themePreference]);
+
+  const handleCycleTheme = useCallback(() => {
+    setThemePreference((prev) =>
+      prev === 'auto' ? 'light' : prev === 'light' ? 'dark' : 'auto',
+    );
+  }, []);
+
+  const handleNotify = useCallback((message: string) => {
+    M3eSnackbar.open(message, true, { duration: 4500 });
+  }, []);
+
+  const handleLocateMe = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      handleNotify('Locatiebepaling wordt niet ondersteund door deze browser.');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        mapHandleRef.current?.showUserLocation(
+          pos.coords.latitude,
+          pos.coords.longitude,
+        );
+      },
+      () => {
+        handleNotify('Kon je huidige locatie niet ophalen.');
+      },
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }, [handleNotify]);
+
+  return (
+    <M3eTheme
+      ref={themeRef}
+      color="#006B5E"
+      scheme={themePreference}
+      motion="expressive"
+      strongFocus
+    >
+      <main className={`app-shell${isDark ? ' app-shell--dark' : ''}`}>
+        <ChargingMap
+          ref={mapHandleRef}
+          isDark={isDark}
+          filters={filters}
+          selectedStationId={selectedStation?.id ?? null}
+          onSelectStation={setSelectedStation}
+          onLoadingChange={setLoading}
+          onViewportStatsChange={setStats}
+          onNotify={handleNotify}
+        />
+
+        <TopSearchAndFilters
+          filters={filters}
+          onFiltersChange={setFilters}
+          themePreference={themePreference}
+          onCycleTheme={handleCycleTheme}
+          onSelectLocation={(loc) => {
+            setSelectedStation(null);
+            mapHandleRef.current?.flyTo(loc.lat, loc.lon, loc.zoom);
+          }}
+          isLiveMode={stats.mode === 'live'}
+        />
+
+        <MapControls
+          stats={stats}
+          clusterMeta={clusterMeta}
+          loading={loading}
+          onZoomIn={() => mapHandleRef.current?.zoomIn()}
+          onZoomOut={() => mapHandleRef.current?.zoomOut()}
+          onLocateMe={handleLocateMe}
+          onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
+        />
+
+        <StationDetailSheet
+          station={selectedStation}
+          onClose={() => setSelectedStation(null)}
+          onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
+        />
+      </main>
+    </M3eTheme>
+  );
+}
