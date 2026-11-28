@@ -49,7 +49,7 @@ function StationDetailBody({
   const allAvailabilities = station.feature.properties.availabilities ?? [];
   const headline = formatAvailabilityHeadlineNl(station);
   const updatedLabel = formatRelativeTimeNl(station.lastUpdated);
-  const directionsUrl = `https://www.openstreetmap.org/directions?to=${station.lat},${station.lon}`;
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lon}&travelmode=driving`;
 
   return (
     <>
@@ -92,11 +92,10 @@ function StationDetailBody({
                 </span>
                 <span
                   slot="trailing"
-                  className={`connector-badge ${
-                    isAvailable
+                  className={`connector-badge ${isAvailable
                       ? 'connector-badge--available'
                       : 'connector-badge--occupied'
-                  }`}
+                    }`}
                 >
                   {item.available}/{item.total} vrij
                 </span>
