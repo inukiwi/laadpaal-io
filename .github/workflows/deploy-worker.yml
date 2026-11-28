@@ -39,6 +39,9 @@ jobs:
       - name: Run worker and shared unit tests
         run: npx vitest run worker/ shared/
 
+      - name: Install Wrangler
+        run: npm install -g wrangler@4
+
       - name: Deploy Cloudflare Worker
         uses: cloudflare/wrangler-action@v4
         with:
