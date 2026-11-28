@@ -49,6 +49,33 @@ export function TopSearchAndFilters({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const rowRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    const row = rowRef.current;
+    const shell = header?.closest<HTMLElement>('.app-shell');
+    if (!header || !row || !shell) return;
+
+    const updateOffset = () => {
+      const target = isLiveMode ? header : row;
+      const shellRect = shell.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const bottom = Math.round(targetRect.bottom - shellRect.top);
+      if (bottom > 0) {
+        shell.style.setProperty('--overlay-top-bottom', `${bottom}px`);
+      }
+    };
+
+    updateOffset();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateOffset);
+    observer.observe(header);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [isLiveMode]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -112,8 +139,8 @@ export function TopSearchAndFilters({
   const themeMeta = THEME_LABELS[themePreference];
 
   return (
-    <header className="overlay-top">
-      <div className="overlay-top__row">
+    <header className="overlay-top" ref={headerRef}>
+      <div className="overlay-top__row" ref={rowRef}>
         <div className="search-container" ref={containerRef}>
           <M3eSearchBar
             clearable

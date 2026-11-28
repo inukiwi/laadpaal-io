@@ -327,7 +327,7 @@ m3e-bottom-sheet {
 /* Desktop side detail card */
 .station-side-panel {
   position: absolute;
-  top: 132px;
+  top: calc(var(--overlay-top-bottom, 120px) + 12px);
   left: 12px;
   bottom: 24px;
   width: min(390px, calc(100vw - 24px));
@@ -340,7 +340,7 @@ m3e-bottom-sheet {
 }
 
 .station-side-panel--compact-top {
-  top: 80px;
+  top: calc(var(--overlay-top-bottom, 68px) + 12px);
 }
 
 .station-side-panel m3e-card {
@@ -412,6 +412,7 @@ m3e-bottom-sheet {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 12px;
 }
 
 .detail-subtitle {

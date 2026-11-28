@@ -147,4 +147,91 @@ describe('TopSearchAndFilters filter strip visibility and animations', () => {
     expect(strip.getAttribute('aria-hidden')).toBe('true');
     expect(strip.hasAttribute('inert')).toBe(true);
   });
+
+  it('updates --overlay-top-bottom on .app-shell based on live mode and overlay height', () => {
+    const shell = document.createElement('div');
+    shell.className = 'app-shell';
+    document.body.appendChild(shell);
+    vi.spyOn(shell, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      bottom: 800,
+      left: 0,
+      right: 1200,
+      width: 1200,
+      height: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    const { rerender } = render(
+      <TopSearchAndFilters
+        filters={DEFAULT_FILTERS}
+        onFiltersChange={vi.fn()}
+        themePreference="auto"
+        onCycleTheme={vi.fn()}
+        infoOpen={false}
+        onToggleInfo={vi.fn()}
+        onSelectLocation={vi.fn()}
+        isLiveMode={false}
+      />,
+      { container: shell },
+    );
+
+    const header = shell.querySelector('.overlay-top') as HTMLElement;
+    const row = shell.querySelector('.overlay-top__row') as HTMLElement;
+
+    vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
+      top: 12,
+      bottom: 68,
+      left: 12,
+      right: 572,
+      width: 560,
+      height: 56,
+      x: 12,
+      y: 12,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({
+      top: 12,
+      bottom: 164,
+      left: 12,
+      right: 572,
+      width: 560,
+      height: 152,
+      x: 12,
+      y: 12,
+      toJSON: () => ({}),
+    });
+
+    rerender(
+      <TopSearchAndFilters
+        filters={DEFAULT_FILTERS}
+        onFiltersChange={vi.fn()}
+        themePreference="auto"
+        onCycleTheme={vi.fn()}
+        infoOpen={false}
+        onToggleInfo={vi.fn()}
+        onSelectLocation={vi.fn()}
+        isLiveMode
+      />,
+    );
+    expect(shell.style.getPropertyValue('--overlay-top-bottom')).toBe('164px');
+
+    rerender(
+      <TopSearchAndFilters
+        filters={DEFAULT_FILTERS}
+        onFiltersChange={vi.fn()}
+        themePreference="auto"
+        onCycleTheme={vi.fn()}
+        infoOpen={false}
+        onToggleInfo={vi.fn()}
+        onSelectLocation={vi.fn()}
+        isLiveMode={false}
+      />,
+    );
+    expect(shell.style.getPropertyValue('--overlay-top-bottom')).toBe('68px');
+
+    shell.remove();
+  });
 });
