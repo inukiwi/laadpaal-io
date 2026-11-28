@@ -45,6 +45,13 @@ describe('fetchMergedTileFromDotnl', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      headers: {
+        Accept: 'application/geo+json, application/json',
+        'User-Agent': 'laadpaal.io/1.0 (+https://laadpaal.io)',
+        Referer: 'https://laadpaal.io/',
+      },
+    });
     expect(res.rawBody).toBe(rawJson);
     expect(res.pageCount).toBe(1);
     expect(res.totalCount).toBe(1);

@@ -10,6 +10,12 @@ export const DOTNL_FEATURES_ENDPOINT =
 
 export const DEFAULT_MAX_PAGES_PER_TILE = 4;
 
+export const DOTNL_REQUEST_HEADERS: Record<string, string> = {
+  Accept: 'application/geo+json, application/json',
+  'User-Agent': 'laadpaal.io/1.0 (+https://laadpaal.io)',
+  Referer: 'https://laadpaal.io/',
+};
+
 export interface MergedTileResult {
   rawBody: string;
   totalCount: number;
@@ -98,7 +104,7 @@ export async function fetchMergedTileFromDotnl(
   const firstUrl = `${DOTNL_FEATURES_ENDPOINT}?bbox=${bboxParam}`;
   const firstRes = await fetchFn(firstUrl, {
     method: 'GET',
-    headers: { Accept: 'application/geo+json, application/json' },
+    headers: DOTNL_REQUEST_HEADERS,
     signal: options.signal,
   });
 
@@ -153,7 +159,7 @@ export async function fetchMergedTileFromDotnl(
     const pageUrl = `${DOTNL_FEATURES_ENDPOINT}?bbox=${bboxParam}&cursor=${encodeURIComponent(nextCursor)}`;
     const pageRes = await fetchFn(pageUrl, {
       method: 'GET',
-      headers: { Accept: 'application/geo+json, application/json' },
+      headers: DOTNL_REQUEST_HEADERS,
       signal: options.signal,
     });
 
