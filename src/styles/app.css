@@ -324,6 +324,11 @@ m3e-bottom-sheet {
   --m3e-bottom-sheet-z-index: 650;
 }
 
+m3e-bottom-sheet .detail-actions,
+m3e-bottom-sheet .info-section:last-child {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+}
+
 /* Desktop side detail card */
 .station-side-panel {
   position: absolute;
