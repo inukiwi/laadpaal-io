@@ -147,6 +147,11 @@ body,
   text-overflow: ellipsis;
 }
 
+/* Mobile bottom sheet detail panel */
+m3e-bottom-sheet {
+  --m3e-bottom-sheet-z-index: 650;
+}
+
 /* Desktop side detail card */
 .station-side-panel {
   position: absolute;
