@@ -14,13 +14,29 @@ vi.mock('@m3e/react/fab', () => ({
   M3eFab: ({
     children,
     onClick,
+    variant,
+    className,
+    title,
     'aria-label': ariaLabel,
+    'aria-pressed': ariaPressed,
   }: {
     children?: ReactNode;
     onClick?: () => void;
+    variant?: string;
+    className?: string;
+    title?: string;
     'aria-label'?: string;
+    'aria-pressed'?: boolean;
   }) => (
-    <button type="button" aria-label={ariaLabel} onClick={onClick}>
+    <button
+      type="button"
+      data-variant={variant}
+      className={className}
+      title={title}
+      aria-label={ariaLabel}
+      aria-pressed={ariaPressed}
+      onClick={onClick}
+    >
       {children}
     </button>
   ),
@@ -336,5 +352,112 @@ describe('MapControls', () => {
     expect(
       screen.getByText('Geen laadpalen in beeld met huidige filters'),
     ).toBeTruthy();
+  });
+
+  it('renders locate FAB variant, icon, aria-pressed, and pulse class for each location mode', () => {
+    const onLocateMe = vi.fn();
+
+    const { rerender } = render(
+      <MapControls
+        stats={LIVE_STATS}
+        clusterMeta={CLUSTER_META}
+        loading={false}
+        locationMode="off"
+        locatingManually={false}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={onLocateMe}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    let fab = screen.getByRole('button', { name: 'Mijn locatie tonen' });
+    expect(fab.getAttribute('data-variant')).toBe('surface');
+    expect(fab.getAttribute('aria-pressed')).toBe('false');
+    expect(fab.querySelector('[data-icon="location_disabled"]')).toBeTruthy();
+    expect(fab.classList.contains('locate-fab--locating')).toBe(false);
+
+    fab.click();
+    expect(onLocateMe).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MapControls
+        stats={LIVE_STATS}
+        clusterMeta={CLUSTER_META}
+        loading={false}
+        locationMode="locating"
+        locatingManually={false}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={onLocateMe}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    fab = screen.getByRole('button', { name: 'Locatie bepalen…' });
+    expect(fab.getAttribute('data-variant')).toBe('surface');
+    expect(fab.getAttribute('aria-pressed')).toBe('false');
+    expect(fab.querySelector('[data-icon="location_searching"]')).toBeTruthy();
+    expect(fab.classList.contains('locate-fab--locating')).toBe(true);
+
+    rerender(
+      <MapControls
+        stats={LIVE_STATS}
+        clusterMeta={CLUSTER_META}
+        loading={false}
+        locationMode="locating"
+        locatingManually={true}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={onLocateMe}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    fab = screen.getByRole('button', { name: 'Locatiebepaling annuleren' });
+    expect(fab.getAttribute('data-variant')).toBe('primary-container');
+    expect(fab.getAttribute('aria-pressed')).toBe('false');
+    expect(fab.querySelector('[data-icon="location_searching"]')).toBeTruthy();
+    expect(fab.classList.contains('locate-fab--locating')).toBe(true);
+
+    rerender(
+      <MapControls
+        stats={LIVE_STATS}
+        clusterMeta={CLUSTER_META}
+        loading={false}
+        locationMode="active"
+        locatingManually={false}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={onLocateMe}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    fab = screen.getByRole('button', { name: 'Centreer op mijn locatie' });
+    expect(fab.getAttribute('data-variant')).toBe('primary-container');
+    expect(fab.getAttribute('aria-pressed')).toBe('true');
+    expect(fab.querySelector('[data-icon="location_searching"]')).toBeTruthy();
+    expect(fab.classList.contains('locate-fab--locating')).toBe(false);
+
+    rerender(
+      <MapControls
+        stats={LIVE_STATS}
+        clusterMeta={CLUSTER_META}
+        loading={false}
+        locationMode="following"
+        locatingManually={false}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onLocateMe={onLocateMe}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    fab = screen.getByRole('button', { name: 'Mijn locatie verbergen' });
+    expect(fab.getAttribute('data-variant')).toBe('primary');
+    expect(fab.getAttribute('aria-pressed')).toBe('true');
+    expect(fab.querySelector('[data-icon="my_location"]')).toBeTruthy();
+    expect(fab.classList.contains('locate-fab--locating')).toBe(false);
   });
 });

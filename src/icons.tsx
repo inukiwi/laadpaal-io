@@ -10,7 +10,9 @@ import '@m3e/icons/rounded/electrical_services';
 import '@m3e/icons/rounded/ev_station';
 import '@m3e/icons/rounded/info';
 import '@m3e/icons/rounded/light_mode';
+import '@m3e/icons/rounded/location_disabled';
 import '@m3e/icons/rounded/location_on';
+import '@m3e/icons/rounded/location_searching';
 import '@m3e/icons/rounded/mail';
 import '@m3e/icons/rounded/my_location';
 import '@m3e/icons/rounded/power';
@@ -35,7 +37,9 @@ export type AppIconName =
   | 'ev_station'
   | 'info'
   | 'light_mode'
+  | 'location_disabled'
   | 'location_on'
+  | 'location_searching'
   | 'mail'
   | 'my_location'
   | 'power'

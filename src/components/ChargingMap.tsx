@@ -19,7 +19,6 @@ import {
   useImperativeHandle,
   useRef,
 } from 'react';
-import { isPointInNetherlandsEnvelope } from '../../shared/nlBoundary.ts';
 import type { BBox } from '../../shared/tileGrid.ts';
 import {
   formatCompactCountNl,
@@ -52,6 +51,10 @@ import {
 } from '../lib/nlMapBounds.ts';
 import { RateLimitExceededError } from '../lib/rateLimiter.ts';
 import { defaultTileClient } from '../lib/tileClient.ts';
+import {
+  buildUserLocationGeoJson,
+  type UserLocationFix,
+} from '../lib/userLocation.ts';
 import type {
   ChargePointFeature,
   ClusterPoint,
@@ -71,6 +74,8 @@ const USER_LOCATION_SOURCE_ID = 'user-location';
 
 const CLUSTERS_SYMBOL_LAYER = 'ndw-clusters-symbol';
 const STATIONS_SYMBOL_LAYER = 'ndw-stations-symbol';
+const USER_ACCURACY_FILL_LAYER = 'user-location-accuracy-fill';
+const USER_ACCURACY_STROKE_LAYER = 'user-location-accuracy-stroke';
 const USER_HALO_LAYER = 'user-location-halo';
 const USER_DOT_LAYER = 'user-location-dot';
 
@@ -101,7 +106,11 @@ export interface ChargingMapHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   flyTo: (lat: number, lon: number, zoom?: number) => void;
-  showUserLocation: (lat: number, lon: number) => void;
+  centerOnLocation: (
+    lat: number,
+    lon: number,
+    options?: { minZoom?: number; duration?: number },
+  ) => void;
   refreshLiveStations: () => void;
   getCamera: () => MapCameraState | null;
 }
@@ -110,6 +119,7 @@ interface ChargingMapProps {
   isDark: boolean;
   filters: FilterState;
   selectedStationId: string | null;
+  userLocation?: UserLocationFix | null;
   initialCenter?: [number, number];
   initialZoom?: number;
   initialStationId?: string;
@@ -117,6 +127,7 @@ interface ChargingMapProps {
   onLoadingChange: (loading: boolean) => void;
   onViewportStatsChange: (stats: MapViewportStats) => void;
   onCameraChange?: (camera: MapCameraState) => void;
+  onUserCameraMove?: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -210,22 +221,6 @@ function buildStationGeoJson(
   };
 }
 
-function buildUserLocationGeoJson(
-  coords: [number, number] | null,
-): GeoJSON.FeatureCollection {
-  if (!coords) return EMPTY_FC;
-  return {
-    type: 'FeatureCollection',
-    features: [
-      {
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: coords },
-        properties: {},
-      },
-    ],
-  };
-}
-
 function collectIconIds(geojson: GeoJSON.FeatureCollection): Set<string> {
   const ids = new Set<string>();
   for (const feature of geojson.features) {
@@ -243,6 +238,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       isDark,
       filters,
       selectedStationId,
+      userLocation,
       initialCenter,
       initialZoom,
       initialStationId,
@@ -250,6 +246,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       onLoadingChange,
       onViewportStatsChange,
       onCameraChange,
+      onUserCameraMove,
       onNotify,
     },
     ref,
@@ -260,7 +257,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
     const clusterDataRef = useRef<GeoJSON.FeatureCollection>(EMPTY_FC);
     const hasClusterDataRef = useRef(false);
     const stationDataRef = useRef<GeoJSON.FeatureCollection>(EMPTY_FC);
-    const userLocationRef = useRef<[number, number] | null>(null);
+    const userLocationRef = useRef<UserLocationFix | null>(userLocation ?? null);
     const summariesByIdRef = useRef<Map<string, StationSummary>>(new Map());
     const rawFeaturesRef = useRef<ChargePointFeature[]>([]);
 
@@ -299,6 +296,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       onLoadingChange,
       onViewportStatsChange,
       onCameraChange,
+      onUserCameraMove,
       onNotify,
     });
     callbacksRef.current = {
@@ -306,6 +304,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       onLoadingChange,
       onViewportStatsChange,
       onCameraChange,
+      onUserCameraMove,
       onNotify,
     };
 
@@ -358,8 +357,29 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         const dotStroke = palette.isDark
           ? palette.surfaceContainerLow
           : palette.surfaceContainerLowest;
+        if (map.getLayer(USER_ACCURACY_FILL_LAYER)) {
+          map.setPaintProperty(USER_ACCURACY_FILL_LAYER, 'fill-color', dotFill);
+          map.setPaintProperty(
+            USER_ACCURACY_FILL_LAYER,
+            'fill-opacity',
+            palette.isDark ? 0.18 : 0.14,
+          );
+        }
+        if (map.getLayer(USER_ACCURACY_STROKE_LAYER)) {
+          map.setPaintProperty(USER_ACCURACY_STROKE_LAYER, 'line-color', dotFill);
+          map.setPaintProperty(
+            USER_ACCURACY_STROKE_LAYER,
+            'line-opacity',
+            palette.isDark ? 0.45 : 0.35,
+          );
+        }
         if (map.getLayer(USER_HALO_LAYER)) {
           map.setPaintProperty(USER_HALO_LAYER, 'circle-color', dotFill);
+          map.setPaintProperty(
+            USER_HALO_LAYER,
+            'circle-opacity',
+            palette.isDark ? 0.28 : 0.2,
+          );
         }
         if (map.getLayer(USER_DOT_LAYER)) {
           map.setPaintProperty(USER_DOT_LAYER, 'circle-color', dotFill);
@@ -424,11 +444,39 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
           });
         }
 
+        if (!map.getLayer(USER_ACCURACY_FILL_LAYER)) {
+          map.addLayer({
+            id: USER_ACCURACY_FILL_LAYER,
+            type: 'fill',
+            source: USER_LOCATION_SOURCE_ID,
+            filter: ['==', ['geometry-type'], 'Polygon'],
+            paint: {
+              'fill-color': palette.tertiary,
+              'fill-opacity': palette.isDark ? 0.18 : 0.14,
+            },
+          });
+        }
+
+        if (!map.getLayer(USER_ACCURACY_STROKE_LAYER)) {
+          map.addLayer({
+            id: USER_ACCURACY_STROKE_LAYER,
+            type: 'line',
+            source: USER_LOCATION_SOURCE_ID,
+            filter: ['==', ['geometry-type'], 'Polygon'],
+            paint: {
+              'line-color': palette.tertiary,
+              'line-opacity': palette.isDark ? 0.45 : 0.35,
+              'line-width': 1.5,
+            },
+          });
+        }
+
         if (!map.getLayer(USER_HALO_LAYER)) {
           map.addLayer({
             id: USER_HALO_LAYER,
             type: 'circle',
             source: USER_LOCATION_SOURCE_ID,
+            filter: ['==', ['geometry-type'], 'Point'],
             paint: {
               'circle-radius': 17,
               'circle-color': palette.tertiary,
@@ -442,6 +490,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
             id: USER_DOT_LAYER,
             type: 'circle',
             source: USER_LOCATION_SOURCE_ID,
+            filter: ['==', ['geometry-type'], 'Point'],
             paint: {
               'circle-radius': 7,
               'circle-color': palette.tertiary,
@@ -817,6 +866,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
           map.getZoom(),
           LIVE_STATION_MIN_ZOOM,
         );
+        callbacksRef.current.onUserCameraMove?.();
         map.flyTo({ center: [lon, lat], zoom: targetZoom, duration: 550 });
       };
 
@@ -864,6 +914,11 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
         scheduleSync();
         emitCameraChange();
       };
+      map.on('movestart', (event) => {
+        if (event.originalEvent) {
+          callbacksRef.current.onUserCameraMove?.();
+        }
+      });
       map.on('moveend', onMoveOrZoomEnd);
       map.on('zoomend', onMoveOrZoomEnd);
 
@@ -937,6 +992,15 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
       renderLiveStations();
     }, [filters, selectedStationId, renderLiveStations]);
 
+    // Sync user location dot and accuracy circle whenever live fix changes
+    useEffect(() => {
+      userLocationRef.current = userLocation ?? null;
+      updateSourceData(
+        USER_LOCATION_SOURCE_ID,
+        buildUserLocationGeoJson(userLocationRef.current),
+      );
+    }, [userLocation, updateSourceData]);
+
     useImperativeHandle(
       ref,
       () => ({
@@ -954,24 +1018,25 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
             duration: 750,
           });
         },
-        showUserLocation(lat: number, lon: number) {
-          if (!isPointInNetherlandsEnvelope(lon, lat)) {
-            callbacksRef.current.onNotify(
-              'Je huidige locatie ligt buiten Nederland.',
-            );
-            return;
+        centerOnLocation(
+          lat: number,
+          lon: number,
+          options?: { minZoom?: number; duration?: number },
+        ) {
+          const map = mapRef.current;
+          if (!map) return;
+          if (options?.minZoom !== undefined) {
+            map.flyTo({
+              center: [lon, lat],
+              zoom: Math.max(map.getZoom(), options.minZoom),
+              duration: options.duration ?? 750,
+            });
+          } else {
+            map.easeTo({
+              center: [lon, lat],
+              duration: options?.duration ?? 400,
+            });
           }
-          const coords: [number, number] = [lon, lat];
-          userLocationRef.current = coords;
-          updateSourceData(
-            USER_LOCATION_SOURCE_ID,
-            buildUserLocationGeoJson(coords),
-          );
-          mapRef.current?.flyTo({
-            center: coords,
-            zoom: 14.5,
-            duration: 750,
-          });
         },
         refreshLiveStations() {
           void syncViewport(true);
@@ -987,7 +1052,7 @@ export const ChargingMap = forwardRef<ChargingMapHandle, ChargingMapProps>(
           };
         },
       }),
-      [syncViewport, updateSourceData],
+      [syncViewport],
     );
 
     return (

@@ -24,6 +24,7 @@ import {
   buildUpdatedMapUrl,
   parseInitialMapUrlState,
 } from './lib/urlState.ts';
+import { useUserLocation } from './lib/useUserLocation.ts';
 import type {
   ClusterMeta,
   FilterState,
@@ -280,25 +281,21 @@ export function App() {
     [handleNotify],
   );
 
-  const handleLocateMe = useCallback(() => {
-    if (!('geolocation' in navigator)) {
-      handleNotify('Locatiebepaling wordt niet ondersteund door deze browser.');
-      return;
-    }
+  const handleCenterOnUserLocation = useCallback(
+    (
+      lat: number,
+      lon: number,
+      options: { minZoom?: number; duration: number },
+    ) => {
+      mapHandleRef.current?.centerOnLocation(lat, lon, options);
+    },
+    [],
+  );
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        mapHandleRef.current?.showUserLocation(
-          pos.coords.latitude,
-          pos.coords.longitude,
-        );
-      },
-      () => {
-        handleNotify('Kon je huidige locatie niet ophalen.');
-      },
-      { enableHighAccuracy: true, timeout: 10_000 },
-    );
-  }, [handleNotify]);
+  const userLocation = useUserLocation({
+    onCenter: handleCenterOnUserLocation,
+    onNotify: handleNotify,
+  });
 
   return (
     <M3eTheme
@@ -318,6 +315,7 @@ export function App() {
           isDark={isDark}
           filters={filters}
           selectedStationId={selectedStation?.id ?? null}
+          userLocation={userLocation.location}
           initialCenter={initialUrlState.center}
           initialZoom={initialUrlState.zoom}
           initialStationId={initialUrlState.stationId}
@@ -325,6 +323,7 @@ export function App() {
           onLoadingChange={setLoading}
           onViewportStatsChange={setStats}
           onCameraChange={handleCameraChange}
+          onUserCameraMove={userLocation.handleUserCameraMove}
           onNotify={handleNotify}
         />
 
@@ -338,6 +337,7 @@ export function App() {
           onSelectLocation={(loc) => {
             handleSelectStation(null);
             setInfoOpen(false);
+            userLocation.handleUserCameraMove();
             mapHandleRef.current?.flyTo(loc.lat, loc.lon, loc.zoom);
           }}
           isLiveMode={stats.mode === 'live'}
@@ -347,9 +347,11 @@ export function App() {
           stats={stats}
           clusterMeta={clusterMeta}
           loading={loading}
+          locationMode={userLocation.mode}
+          locatingManually={userLocation.isLocatingManually}
           onZoomIn={() => mapHandleRef.current?.zoomIn()}
           onZoomOut={() => mapHandleRef.current?.zoomOut()}
-          onLocateMe={handleLocateMe}
+          onLocateMe={userLocation.handleLocateClick}
           onRefresh={() => mapHandleRef.current?.refreshLiveStations()}
         />
 

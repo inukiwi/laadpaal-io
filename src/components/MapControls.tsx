@@ -1,11 +1,12 @@
 import { M3eCard } from '@m3e/react/card';
-import { M3eFab } from '@m3e/react/fab';
+import { M3eFab, type FabVariant } from '@m3e/react/fab';
 import { M3eIconButton } from '@m3e/react/icon-button';
 import { M3eLoadingIndicator } from '@m3e/react/loading-indicator';
 import { M3eToolbar } from '@m3e/react/toolbar';
-import { AppIcon } from '../icons.tsx';
+import { AppIcon, type AppIconName } from '../icons.tsx';
 import { formatRelativeTimeNl } from '../lib/chargingStation.ts';
 import { useIsCompactViewport } from '../lib/useIsCompactViewport.ts';
+import type { UserLocationMode } from '../lib/userLocation.ts';
 import type { ClusterMeta } from '../types/charging.ts';
 import type { MapViewportStats } from './ChargingMap.tsx';
 
@@ -13,22 +14,81 @@ interface MapControlsProps {
   stats: MapViewportStats;
   clusterMeta: ClusterMeta | null;
   loading: boolean;
+  locationMode?: UserLocationMode;
+  locatingManually?: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onLocateMe: () => void;
   onRefresh: () => void;
 }
 
+interface LocateFabConfig {
+  variant: FabVariant;
+  icon: AppIconName;
+  ariaLabel: string;
+  title: string;
+  pressed: boolean;
+  className?: string;
+}
+
+function getLocateFabConfig(
+  locationMode: UserLocationMode,
+  locatingManually: boolean,
+): LocateFabConfig {
+  switch (locationMode) {
+    case 'off':
+      return {
+        variant: 'surface',
+        icon: 'location_disabled',
+        ariaLabel: 'Mijn locatie tonen',
+        title: 'Mijn locatie tonen',
+        pressed: false,
+      };
+    case 'locating':
+      return {
+        variant: locatingManually ? 'primary-container' : 'surface',
+        icon: 'location_searching',
+        ariaLabel: locatingManually
+          ? 'Locatiebepaling annuleren'
+          : 'Locatie bepalen…',
+        title: locatingManually
+          ? 'Locatie bepalen… (klik om te annuleren)'
+          : 'Locatie bepalen… (klik om te centreren)',
+        pressed: false,
+        className: 'locate-fab--locating',
+      };
+    case 'active':
+      return {
+        variant: 'primary-container',
+        icon: 'location_searching',
+        ariaLabel: 'Centreer op mijn locatie',
+        title: 'Centreer op mijn locatie',
+        pressed: true,
+      };
+    case 'following':
+      return {
+        variant: 'primary',
+        icon: 'my_location',
+        ariaLabel: 'Mijn locatie verbergen',
+        title: 'Volgen actief — klik om mijn locatie te verbergen',
+        pressed: true,
+      };
+  }
+}
+
 export function MapControls({
   stats,
   clusterMeta,
   loading,
+  locationMode = 'off',
+  locatingManually = false,
   onZoomIn,
   onZoomOut,
   onLocateMe,
   onRefresh,
 }: MapControlsProps) {
   const isCompact = useIsCompactViewport();
+  const locateFab = getLocateFabConfig(locationMode, locatingManually);
 
   const isLoadingWithoutData = loading && !stats.hasData;
 
@@ -95,12 +155,14 @@ export function MapControls({
         </M3eToolbar>
 
         <M3eFab
-          variant="primary-container"
-          aria-label="Ga naar mijn locatie"
-          title="Ga naar mijn locatie"
+          variant={locateFab.variant}
+          className={locateFab.className}
+          aria-label={locateFab.ariaLabel}
+          aria-pressed={locateFab.pressed}
+          title={locateFab.title}
           onClick={onLocateMe}
         >
-          <AppIcon name="my_location" />
+          <AppIcon name={locateFab.icon} />
         </M3eFab>
       </div>
 

@@ -183,6 +183,7 @@ export function getPaletteFingerprint(palette: MapOverlayPalette): string {
     palette.primary,
     palette.primaryContainer,
     palette.secondaryContainer,
+    palette.tertiary,
     palette.errorContainer,
     palette.surfaceContainerLowest,
     palette.surfaceContainerHighest,

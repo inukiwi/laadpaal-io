@@ -275,6 +275,20 @@ body,
   pointer-events: auto;
 }
 
+@keyframes locate-fab-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.locate-fab--locating m3e-icon {
+  animation: locate-fab-pulse 1.4s ease-in-out infinite;
+}
+
 /* Floating bottom-center status & loading pill */
 .overlay-status {
   position: absolute;
@@ -505,6 +519,10 @@ m3e-bottom-sheet .info-section:last-child {
   .station-side-panel {
     transition: none;
     transition-delay: 0s;
+  }
+
+  .locate-fab--locating m3e-icon {
+    animation: none;
   }
 }
 
